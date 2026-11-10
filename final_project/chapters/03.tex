@@ -1,0 +1,82 @@
+\chapter{Requirements and tools}
+
+% What it should do, must do, could do - table/list (add req. ID)
+% MOSCOW scale
+
+\section{Functional requirements}
+
+\begin{table}[H]
+\centering
+\caption{Table of functional requirements}
+\label{id:tab:functional-req}
+\begin{tabularx} {\textwidth} { | l | X | }
+    \hline % chktex 44
+    \textbf{ID} & \textbf{Requirement} \\
+    \hline % chktex 44
+    \FR\label{fr:target}& The system shall allow user to fuzz specific function via decorator with provided additional parameters \\
+    \hline % chktex 44
+    \FR\label{fr:init}& The system shall load either user defined, or ready initial generation of inputs, that will function as a seed for the genetic algorithm \\
+    \hline % chktex 44
+    \FR\label{fr:outpput}& The system shall create such output that will be in natural language, without additional need to convert from bytecode \\
+    \hline % chktex 44
+    \FR\label{fr:bugs}& The system shall detect errors, warnings, timeouts, and memory exceed limits \\
+    \hline % chktex 44
+    \FR\label{fr:save}& The system shall provide log file for user, how many errors, bugs, and timeouts, alongside parameters that caused it, and where it was found during the process of fuzzing \\
+    \hline % chktex 44
+    \FR\label{fr:dedup}& The system shall detect duplicated crashes by their type and/or location \\
+    \hline % chktex 44
+    \FR\label{fr:minimize}& The system shall minimize inputs that cause crashes, but at the same time, it should preserve the crash \\
+    \hline % chktex 44
+\end{tabularx}
+\end{table}
+
+\section{Non-functional requirements}
+
+\begin{table}[H]
+\centering
+\caption{Table of non-functional requirements}
+\label{id:tab:non-functional-req}
+\begin{tabularx} {\textwidth} { | l | X | }
+    \hline % chktex 44
+    \textbf{ID} & \textbf{Requirement} \\
+    \hline % chktex 44
+    \NFR\label{nfr:compatibility}& The system shall support python version 3.15+ on Linux \\
+    \hline % chktex 44
+    \NFR\label{nfr:usability}& The system shall support testing target source code without need of special preparation \\
+    \hline % chktex 44
+    \NFR\label{nfr:isolation}& The system shall isolate targeted functions in between each iteration \\
+    \hline % chktex 44
+    \NFR\label{nfr:extensions}& The system shall allow user to create extension to the supported data typed without any need on modifying source code of the library \\
+    \hline % chktex 44
+    \NFR\label{nfr:reliability}& The system shall survive uncaught exceptions that occur during the fuzzing process \\
+    \hline % chktex 44
+\end{tabularx}
+\end{table}
+
+\section{Use cases}
+
+\begin{center}
+    \umlfile[width=\textwidth,height=0.7\textheight,keepaspectratio]{diagrams/use_cases_extension}
+    \captionof{figure}{Use cases}
+    \label{fig:use-cases-extension}
+\end{center}
+
+
+
+\begin{center}
+    \umlfile[width=\textwidth,height=0.7\textheight,keepaspectratio]{diagrams/use_cases_fuzzing}
+    \captionof{figure}{Use cases}
+    \label{fig:use-cases-fuzzing}
+\end{center}
+
+\begin{center}
+    \umlfile[width=\textwidth,height=0.7\textheight,keepaspectratio]{diagrams/use_cases_extension}
+    \captionof{figure}{Use cases}
+    \label{fig:use-cases-overview}
+\end{center}
+
+\begin{itemize}
+\item use cases (UML diagrams)
+\item description of tools
+\item methodology of design and implementation
+\end{itemize}

@@ -1,0 +1,19 @@
+@startuml use_cases_extension
+left to right direction
+skinparam shadowing false
+
+actor "Advanced User" as Adv
+
+rectangle "BatFuzz – extensibility" {
+  usecase "Define custom data type\ngenerator" as Def
+  usecase "Define mutation / crossover\nfor custom type" as Mut
+  usecase "Register type with library\n(no source modification)" as Reg
+  usecase "Fuzz function using\ncustom type" as Fuzz
+}
+
+Adv --> Def
+Adv --> Fuzz
+Def ..> Mut : <<include>>
+Def ..> Reg : <<include>>
+Fuzz ..> Reg : <<include>>
+@enduml

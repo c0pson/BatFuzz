@@ -1,0 +1,47 @@
+@startuml use_cases_overview
+left to right direction
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+actor "User\n(Developer)" as User
+actor "Advanced User" as Adv
+actor "Target Function" as Target <<system>>
+
+rectangle BatFuzz {
+  usecase "UC1: Mark function\nfor fuzzing (decorator)" as UC1
+  usecase "UC2: Configure fuzzing\nparameters" as UC2
+  usecase "UC3: Provide initial\ngeneration (seed)" as UC3
+  usecase "UC4: Use default\ninitial generation" as UC4
+  usecase "UC5: Run fuzzing" as UC5
+  usecase "UC6: Generate inputs from\ntype hints (genetic algorithm)" as UC6
+  usecase "UC7: Execute target in\nisolation" as UC7
+  usecase "UC8: Detect failures" as UC8
+  usecase "UC9: Deduplicate crashes" as UC9
+  usecase "UC10: Minimize crashing\ninput" as UC10
+  usecase "UC11: Generate log report\n(human-readable)" as UC11
+  usecase "UC12: Review results" as UC12
+  usecase "UC13: Create custom\ndata type extension" as UC13
+}
+
+User --> UC12
+User --> UC5
+User --> UC1
+Adv --> UC13
+User --> UC3
+Adv --|> User
+
+UC1 ..> UC2 : <<include>>
+UC12 ..> UC11 : <<include>>
+UC7 -- Target
+UC6 ..> UC13 : <<extend>>
+UC10 .up.> UC8 : <<extend>>
+UC9 .up.> UC8 : <<extend>>
+UC5 ..> UC11 : <<include>>
+UC5 ..> UC8 : <<include>>
+UC5 ..> UC7 : <<include>>
+UC5 ..> UC6 : <<include>>
+UC4 .up.> UC1 : <<extend>>
+UC3 .up.> UC1 : <<extend>>
+UC5 ..> UC3 : <<include>>
+
+@enduml

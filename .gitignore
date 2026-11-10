@@ -1,0 +1,9 @@
+main*.*
+missfont.log
+.vscode
+
+!main.tex
+!main.pdf
+!main.py
+.docs
+.vscode

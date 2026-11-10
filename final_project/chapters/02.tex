@@ -1,0 +1,66 @@
+\chapter{Problem analysis}
+
+\section{Problem statement}
+
+% TODO: Add \cite for gen alg etc. - not important - its general knowledge in IT - unless it's really specific
+% TODO: Add section of: "Solution suggestion" - define 'my solution' - before "Positioning of the thesis" - give name to the Fuzzer
+% TODO: remove My, Me, I, etc. - informal - make it formal, 3rd person
+
+We can define Fuzzing as a method for discovering faults in software by providing unexpected input and monitoring for exceptions. It is typically an automated or semi-automated process that involves repeatedly manipulating and supplying data to target software for processing.\cite[p.~22]{sutton_fuzzing_2007}
+
+Python fuzzing libraries represent a relatively narrow field. Several existing solutions can perform coverage tests, but many of them are hard to use or are already outdated. In an era in which increasingly more potentially vulnerable applications are being generated with AI tools, the need for an easy to use fuzzing tool is becoming increasingly important.
+
+This thesis will provide new abstraction layer for python fuzzers. The tool created alongside the final project is named \textit{BatFuzz}.
+
+\section{Fuzzing fundamentals}
+
+To obtain meaningful result from fuzzer, it has to meet several requirements. First, it should be able to distinguish, between bugs, and excepted behavior. Defining what undefined or unexpected behavior is essential, and user must be aware, what bugs, can be found with specific software.
+
+Fuzzers should also be able to generate inputs for the target software, and also receive its outputs. This will allow the final product, to provide meaningful feedback. Collecting data of all crashes, can help describe what happened, why it happened, and where the unexpected behavior occurred.
+
+\section{Existing solutions}
+
+Best known python fuzzers are:
+
+\begin{itemize}
+    \item \textbf{Atheris} is a coverage-guided Python fuzzing engine. It supports fuzzing of Python code, but also native extensions written for CPython. Atheris is based off of libFuzzer. When fuzzing native code, Atheris can be used in combination with Address Sanitizer or Undefined Behavior Sanitizer to catch extra bugs\cite{noauthor_googleatheris_nodate}. While this solution is relatively easy to use it has its disadvantages. Some native extensions written in C or C++ need to be rebuilt with Clang and other additional parameters. The supported python versions fall behind, and on macOS it may require custom LLVM builds. The biggest problem are objects storing some sort of state, they may need to be a reset in between the iterations, which does not preserve the previous state, so it does not affect next run.
+    \item \textbf{PythonFuzz} is coverage-guided fuzzer for testing python packages.\cite{noauthor_fuzzitdevpythonfuzz_nodate}. This solution is using way slower than Atheris, and is using naive approach. It is also archived from 2021, and python version that are newer than $3.12$  are untested, and may cause unwanted behavior.
+    \item \textbf{Frelatage} is a coverage-based Python fuzzing library which can be used to fuzz python code\cite{noauthor_rog3rsm1thfrelatage_nodate}. This fuzzer purely depends on how user defines what and how to test. It needs specific starting values and types of the arguments passed to each function. This narrows the coverage of the code-base.
+\end{itemize}
+
+\section{Positioning of the thesis}
+
+All mentioned fuzzers uses technique, that purely rely on flipping bits. For the results, to be usable and understandable for a human, output of the fuzzer has to be manually converted from raw bytes, to Python objects. Giving the fuzzer native support for type-hint-based input generation, will create structured and easy to use output, without any needs of manual work or automated conversions, that are prone to errors.
+
+Unlike Atheris, BatFuzz, will observe program behavior, during the execution of the python code. This gives an advantage over the ahead-of-time processed bytecode, by allowing to provide additional rules for the fuzzer, such as: 
+
+\begin{itemize}
+    \item Execution timeouts, defined as the maximum execution time  in seconds for a function;
+    \item Memory limits, defined as the maximum memory allocation allowed during execution;
+    \item Invalid return types, defined as values that do not conform to the expected function return data type.
+\end{itemize}
+
+Another important component for BatFuzz is simplicity. Each existing solution requires certain level of knowledge, on how to use it, and in case of Atheris, it might require building the fuzzer from scratch, with operating system specific dependencies. Use of decorators in python can shorten user time spent on creating set-up for the fuzz test, by making it possible with just one line of code, per tested function.
+
+There are mature ideas that can be reused from the mentioned tools. From Atheris, the mechanism of capturing exceptions can be reused, as one of the hints for the fuzzer that, program behaved unexpectedly. The idea behind PythonFuzz, is closest to the idea of BatFuzz, as it purely relied on python, was lightweight, and compatible with any device that was able to run python. Frelatage is using genetic algorithm, to create better and better inputs for the tested part of the code. The final goal of this thesis is to provide such structure of the python library, that will not only provide easy to use tool, but also allow advanced user, to create artificial data types, that will be possible to fuzz, only by using this library.
+
+% Mathematical formulae  
+% \begin{align}
+% y = \frac{\partial x}{\partial t}
+% \end{align}
+% and single math symbols $x$ and $y$ are typeset in the mathematical mode.
+
+
+%\begin{Definition}\label{def:definition}
+%body of the definitions
+%\end{Definition}
+%
+%\begin{Theorem}[optional name]\label{t:theorem}
+%body of the theorem
+%\end{Theorem}
+%
+%\begin{Example}[optional name]\label{ex:example}
+%body of the example
+%\end{Example}
+
+%%%%%%%%%%%%%%%%%%%%%%%%

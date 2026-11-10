@@ -1,0 +1,37 @@
+@startuml use_cases_fuzzing
+left to right direction
+skinparam shadowing false
+
+actor "User" as User
+actor "Target Function" as Target <<system>>
+
+rectangle "BatFuzz – fuzzing session" {
+  usecase "Run fuzzing" as Run
+  usecase "Load initial generation" as Load
+  usecase "Generate inputs\nfrom type hints" as Gen
+  usecase "Execute target\n(isolated iteration)" as Exec
+  usecase "Detect exception / warning" as Exc
+  usecase "Detect timeout" as TO
+  usecase "Detect memory limit exceeded" as Mem
+  usecase "Detect invalid return type" as Ret
+  usecase "Recover from uncaught\nexceptions" as Rec
+  usecase "Deduplicate crashes\n(type / location)" as Dedup
+  usecase "Minimize crashing input" as Min
+  usecase "Write log file" as Log
+}
+
+User --> Run
+Run ..> Load : <<include>>
+Run ..> Gen : <<include>>
+Run ..> Exec : <<include>>
+Run ..> Log : <<include>>
+Exec ..> Rec : <<include>>
+Exec -- Target
+Exc .up.> Exec : <<extend>>
+TO .up.> Exec : <<extend>>
+Mem .up.> Exec : <<extend>>
+Ret .up.> Exec : <<extend>>
+Dedup .up.> Exc : <<extend>>
+Min .up.> Exc : <<extend>>
+Log ..> Dedup : <<include>>
+@enduml
