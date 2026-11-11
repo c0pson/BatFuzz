@@ -1,0 +1,15 @@
+@startuml components
+left to right direction
+skinparam shadowing false
+skinparam componentStyle uml2
+
+component "Decorator / Registry" as Reg
+component "Input Generator" as Gen
+component "Executor" as Exec
+component "Crash Reporter" as Rep
+
+Reg --> Gen : target function
+Gen --> Exec : generated input
+Exec --> Rep : result / exception
+Exec ..> Gen : next iteration
+@enduml

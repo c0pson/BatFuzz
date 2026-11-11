@@ -61,8 +61,6 @@
     \label{fig:use-cases-extension}
 \end{center}
 
-
-
 \begin{center}
     \umlfile[width=\textwidth,height=0.7\textheight,keepaspectratio]{diagrams/use_cases_fuzzing}
     \captionof{figure}{Use cases}
@@ -75,8 +73,54 @@
     \label{fig:use-cases-overview}
 \end{center}
 
-\begin{itemize}
-\item use cases (UML diagrams)
-\item description of tools
-\item methodology of design and implementation
+\section{Tools}
+
+Tool selection was not a big concern for this project. As the main goal is to provide the purest possible implementation of fuzzer for python, the main tool is the Python programming language. Python will be used to program library, create CLI (Command Line Interface) and TUI (Terminal User Interface). For advanced debugging information I will use built-in python libraries including:
+
+\begin{itemize} 
+    \item sys\cite{noauthor_sys_nodate} is used to cooperate with the lower level interface of the operating system on which user runs the fuzzer. It can provide exit code of the program, and can load user modules in fuzzed directories
+    \item functools\cite{noauthor_functools_nodate} is library is used to create a wrapper that registers fuzzed functions
+    \item inspect\cite{noauthor_inspect_nodate} gives more detail and distinction between python objects
+    \item concurrent.futures\cite{noauthor_concurrentfutures_nodate} is used to create pool of workers to speed up the fuzzing process
 \end{itemize}
+
+\section{Methodology of design and implementation}
+
+The main goal of implementation for the \textit{BatFuzz} was to make it as easy as possible to use for the end user. Idea to fuzz the specific function by just adding one simple line of code \verb|@fuzz| leads the whole structure and design of the library. Another important factor taken into account while creating this tool, is performance. Initial idea was to run program and wait for each function hit, but it might get stuck, before reaching some functions, or the function, may never get invoked. Because of these problems, design shifted into the registering decorator, that just appends the function to the list of all targeted functions, and then they all run in parallel. This provides significant decrease of time needed to fuzz targeted project, and also decreases chances for targeted method to be missed.
+
+The main goal led the project straight to such architecture:
+
+\begin{center}
+    \umlfile[width=\textwidth,height=0.7\textheight,keepaspectratio]{diagrams/components}
+    \captionof{figure}{Main components of BatFuzz}
+    \label{fig:components}
+\end{center}
+
+This figure~\ref{fig:components} showcases the simplified process of fuzzing targeted function. Tagged function with decorator is collected to the pool of all targets, then function is fuzzed, with newly generated inputs on each iteration. On each generation, if any crash, timeout, or exception occurs incident is saved and reported. After last iteration of fuzzing, the full report is created for the user.
+
+Worth mentioning is the process isolation. Each targeted function runs in its own worker process, that is created with \verb|spawn|, using \verb|ProcessPoolExecutor|. A segmentation fault or any other program crashing error kills only that one worker, without killing the whole fuzzing process. This satisfies the non-functional requirement~\ref{nfr:isolation} and is registered as a separate information in log.
+
+Discovering the targets is the recursive scan of the provided directory. Mentioned problem with same named functions is solved by loading each module under a name derived from the hash of its path, and by using the file path together with the qualified name of the function as a key to distinguish same named functions.
+
+Decorator design works in a way that it can be used in three main ways:
+
+\begin{itemize}
+    \item \verb|@fuzz| is a default way of tagging the function. The downside is, that program is taking the arguments types automatically from type hints, and if some argument is not typed, it is taken as \verb|Any| type, which might provide false positives, because the function may receive arguments it was never meant to accept.
+    \item \verb|@fuzz(iterations=...)| this way of targeting the functions, is also faulty with untyped arguments, and it additionally provides the amount of iteration the function should take while being fuzzed.
+    \item \verb|@fuzz(types=(int, str), iterations=...)| this is the preferred way of using the decorator. The tuple gives an explicit type for each argument, which guarantees that function takes only arguments of types, that were meant to be used with it. It also overrides the type hints, and by this way can work with the untyped functions.
+\end{itemize}
+
+Each of these forms can be additionally combined with the timeout and memory limit arguments, described below.
+
+% TODO: when ready describe custom types, if not possible / too hard remove it from the introduction (chapter 2 02.tex)
+
+Classification of the crashes is divided into four categories:
+
+\begin{itemize}
+    \item Exceptions are a main way of detecting unwanted behavior in program. All exceptions are caught using python \verb|try: ... except: ...| block.
+    \item Timeout is the additional argument for the \verb|fuzz| decorator which explicitly tells, what is the maximum execution time for function, which is useful for example for the backends of the web application.
+    \item Memory limit is another argument for the \verb|fuzz| decorator which explicitly tells, what is the maximum amount of memory the targeted function can use.
+    \item Invalid return type is additional check at the end, that makes sure that the function did not return different type than expected, which may introduce undefined behavior in other functions, or modules that uses them.
+\end{itemize}
+
+The limitation of this approach is that it requires more complicated code, that ensures that the function will be properly registered. User has to provide files or directory in which \textit{BatFuzz} should scan for the python files, that might contain decorated functions.
