@@ -7,3 +7,6 @@ missfont.log
 !main.py
 .docs
 .vscode
+
+batfuzz.log
+__pycache__/
