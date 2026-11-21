@@ -48,6 +48,21 @@ breaklines=true,%
 escapeinside={@*}{*@},%
 }
 
+% bash line
+\lstdefinestyle{shell}{%
+  language=bash,%
+  basicstyle=\ttfamily\small,%
+  identifierstyle=\ttfamily,%   override the global \textsf
+  keywordstyle=\ttfamily,%      no bold "cd", "export", ...
+  commentstyle=\ttfamily\itshape,%
+  numbers=none,%
+  frame=lines,%
+  columns=fullflexible,%        copy-paste friendly spacing
+  keepspaces=true,%
+  breaklines=true,%
+  postbreak=\mbox{\hspace{1em}},% indent wrapped lines
+}
+
 % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % 
 % package minted
 % \usepackage{minted}
