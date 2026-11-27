@@ -15,17 +15,22 @@ import time
 from batfuzz.fitness import CoverageTracer, Execution, Fitness, execute
 from batfuzz.genome import Genome, schema_of
 from batfuzz.limits import memory_limit
+from batfuzz.typecheck import describe_hint, return_type_of
 from batfuzz.population import EvolutionConfig, Population
 from batfuzz.registry import TargetFunc
 
 
 @dataclass
 class Finding:
-    """A unique crash, memory error or warning found while fuzzing.
+    """A unique crash, memory error, timeout or warning found while fuzzing.
 
     Attributes:
         kind: ``"crash"``, ``"memory"`` (a ``MemoryError``, usually caused by
-            exceeding the target's memory limit) or ``"warning"``.
+            exceeding the target's memory limit), ``"timeout"`` (the target's
+            time limit was exceeded; the location is where it was
+            interrupted), ``"return"`` (the return value did not match the
+            return type hint; the location is the ``def`` line) or
+            ``"warning"``.
         category: The exception or warning class name.
         message: The message of the first occurrence.
         file: File where the problem occurred.
@@ -78,15 +83,29 @@ class FuzzReport:
         findings: Unique crashes and warnings, in the order they were found.
         history: Statistics of every generation.
         mem_limit: The memory limit of the target in bytes, or ``None``.
+        timeout: The time limit of the target in seconds, or ``None``.
+        returns: Description of the checked return type hint, or ``None``
+            if return values were not checked.
     """
     qualname: str
     file: str
     mem_limit: int | None = None
+    timeout: float | None = None
+    returns: str | None = None
     executions: int = 0
     duration: float = 0.0
     coverage: int = 0
     findings: list[Finding] = field(default_factory=list)
     history: list[GenerationStats] = field(default_factory=list)
+
+    @property
+    def failures(self) -> list[Finding]:
+        """Unique findings that make the target fail.
+
+        Returns:
+            list[Finding]: All findings except warnings.
+        """
+        return [f for f in self.findings if f.kind != "warning"]
 
     @property
     def crashes(self) -> list[Finding]:
@@ -96,6 +115,24 @@ class FuzzReport:
             list[Finding]: Findings of kind ``"crash"`` or ``"memory"``.
         """
         return [f for f in self.findings if f.kind in ("crash", "memory")]
+
+    @property
+    def timeouts(self) -> list[Finding]:
+        """Unique timeouts. A target has at most one.
+
+        Returns:
+            list[Finding]: Findings of kind ``"timeout"``.
+        """
+        return [f for f in self.findings if f.kind == "timeout"]
+
+    @property
+    def invalid_returns(self) -> list[Finding]:
+        """Unique invalid return values. A target has at most one.
+
+        Returns:
+            list[Finding]: Findings of kind ``"return"``.
+        """
+        return [f for f in self.findings if f.kind == "return"]
 
     @property
     def warnings(self) -> list[Finding]:
@@ -113,8 +150,8 @@ def _record(findings: dict[tuple[Any, ...], Finding], execution: Execution, geno
     Problems already found only increase their ``count``. New problems store
     the ``repr`` of the input that triggered them, taken from the genome so
     that changes made by the target to its arguments are not visible. A
-    ``MemoryError`` is recorded with kind ``"memory"``, and since it usually
-    has no message, it gets ``"memory limit exceeded"`` instead.
+    crash is recorded with its own kind (``"crash"``, ``"memory"``,
+    ``"timeout"`` or ``"return"``, see ``Crash``).
 
     Args:
         findings: Findings keyed by kind and signature, updated in place.
@@ -125,19 +162,17 @@ def _record(findings: dict[tuple[Any, ...], Finding], execution: Execution, geno
     """
     problems: list[tuple[str, Any]] = [("warning", w) for w in execution.warnings]
     if execution.crash is not None:
-        kind = "memory" if execution.crash.exc_type == "MemoryError" else "crash"
-        problems.append((kind, execution.crash))
+        problems.append((execution.crash.kind, execution.crash))
     for kind, problem in problems:
         key = (kind, *problem.signature)
         if key in findings:
             findings[key].count += 1
             continue
         category = problem.category if kind == "warning" else problem.exc_type
-        message = problem.message or ("memory limit exceeded" if kind == "memory" else "")
         findings[key] = Finding(
             kind=kind,
             category=category,
-            message=message,
+            message=problem.message,
             file=problem.file,
             line=problem.line,
             arguments={name: repr(gene.value) for name, gene in genome.genes.items()},
@@ -153,7 +188,11 @@ def fuzz_target(target: TargetFunc, iterations: int | None = None, rng_seed: int
     Every genome is executed once, scored by ``Fitness`` and the population
     is evolved, until ``iterations`` executions were made. The last
     generation may be executed only partially to respect the budget. The
-    target's ``mem_limit`` is active for the whole fuzzing loop.
+    target's ``mem_limit`` is active for the whole fuzzing loop, and every
+    execution is interrupted after the target's ``timeout``. Unless
+    ``check_return`` is disabled, every return value is checked against the
+    target's return type hint. Each timed out
+    execution takes the full time limit, so a low limit keeps runs short.
 
     Args:
         target: The registered target.
@@ -170,7 +209,8 @@ def fuzz_target(target: TargetFunc, iterations: int | None = None, rng_seed: int
         TypeError: If the target's parameters cannot be fuzzed, see
             ``schema_of``.
         ValueError: If a seed does not match the target's parameters.
-        RuntimeError: If a memory limit is set on a platform other than Linux.
+        RuntimeError: If a memory limit is set on a platform other than
+            Linux, or a timeout on a platform without ``SIGALRM``.
     """
     budget = target.iterations if iterations is None else iterations
     schema = schema_of(target.func)
@@ -178,14 +218,21 @@ def fuzz_target(target: TargetFunc, iterations: int | None = None, rng_seed: int
     population = Population.initial(schema, rng, config, target.seeds)
     fitness = Fitness()
     findings: dict[tuple[Any, ...], Finding] = {}
-    report = FuzzReport(target.qualname, target.file, target.mem_limit)
+    returns = return_type_of(target.func) if target.check_return else None
+    report = FuzzReport(
+        target.qualname,
+        target.file,
+        target.mem_limit,
+        target.timeout,
+        None if returns is None else describe_hint(returns),
+    )
     start = time.perf_counter()
     with closing(CoverageTracer()) as tracer, memory_limit(target.mem_limit):
         while report.executions < budget:
             scores: list[float] = []
 
             for genome in population.genomes[: budget - report.executions]:
-                execution = execute(target.func, genome.arguments(), tracer)
+                execution = execute(target.func, genome.arguments(), tracer, target.timeout, returns)
                 report.executions += 1
                 scores.append(fitness.score(execution))
                 _record(findings, execution, genome, population.generation, report.executions)

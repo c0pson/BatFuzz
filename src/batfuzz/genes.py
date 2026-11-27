@@ -18,7 +18,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any, ClassVar, Self
 import math
-import random
+from random import Random
 import struct
 import sys
 
@@ -74,7 +74,7 @@ class Gene[T](ABC):
 
     @classmethod
     @abstractmethod
-    def random(cls, rng: random.Random) -> Self:
+    def random(cls, rng: Random) -> Self:
         """Create a gene with a random value.
 
         Args:
@@ -86,7 +86,7 @@ class Gene[T](ABC):
         ...
 
     @abstractmethod
-    def mutate(self, rng: random.Random) -> Self:
+    def mutate(self, rng: Random) -> Self:
         """Create a mutated copy of this gene.
 
         The original gene is left unchanged.
@@ -99,7 +99,7 @@ class Gene[T](ABC):
         """
         ...
 
-    def crossover(self, other: Self, rng: random.Random) -> Self:
+    def crossover(self, other: Self, rng: Random) -> Self:
         """Combine this gene with a gene of the same type from another parent.
 
         The default implementation picks one of the two parents with equal
@@ -175,7 +175,7 @@ marks, invalid UTF-8 (overlong NUL, encoded surrogate, code point above
 U+10FFFF) and a format string."""
 
 
-def _random_len(rng: random.Random) -> int:
+def _random_len(rng: Random) -> int:
     """Return a random length biased towards short values.
 
     70% of lengths are in ``[0, 16]``, 25% in ``[0, 256]`` and the remaining
@@ -196,7 +196,7 @@ def _random_len(rng: random.Random) -> int:
     return rng.randint(0, MAX_LEN)
 
 
-def _random_byte(rng: random.Random) -> int:
+def _random_byte(rng: Random) -> int:
     """Return a random byte value.
 
     With 30% probability the value is taken from ``_INTERESTING_BYTES``,
@@ -213,7 +213,7 @@ def _random_byte(rng: random.Random) -> int:
     return rng.randrange(256)
 
 
-def _mutate_seq[E](items: list[E], rng: random.Random, new_item: Callable[[], E]) -> list[E]:
+def _mutate_seq[E](items: list[E], rng: Random, new_item: Callable[[], E]) -> list[E]:
     """Apply one random structural mutation to a copy of a sequence.
 
     An empty sequence always gets one new element. Otherwise one of these
@@ -251,7 +251,7 @@ def _mutate_seq[E](items: list[E], rng: random.Random, new_item: Callable[[], E]
     return items[:MAX_LEN]
 
 
-def _mutate_bytes(data: bytes | bytearray, rng: random.Random) -> bytearray:
+def _mutate_bytes(data: bytes | bytearray, rng: Random) -> bytearray:
     """Apply one random byte-level mutation to a copy of the data.
 
     With 25% probability (non-empty data only) a single bit is flipped.
@@ -279,7 +279,7 @@ def _mutate_bytes(data: bytes | bytearray, rng: random.Random) -> bytearray:
     return bytearray(_mutate_seq(list(buf), rng, lambda: _random_byte(rng)))
 
 
-def _splice[S: (str, bytes, bytearray)](a: S, b: S, rng: random.Random) -> S:
+def _splice[S: (str, bytes, bytearray)](a: S, b: S, rng: Random) -> S:
     """Join a random prefix of one sequence with a random suffix of another.
 
     Cut points are chosen independently in both sequences, so the child can
@@ -298,7 +298,7 @@ def _splice[S: (str, bytes, bytearray)](a: S, b: S, rng: random.Random) -> S:
     return (a[:i] + b[j:])[:MAX_LEN]
 
 
-def _float_bitflip(value: float, rng: random.Random) -> float:
+def _float_bitflip(value: float, rng: Random) -> float:
     """Flip one random bit of the IEEE 754 double representation of a float.
 
     Depending on the bit, this changes the sign, the exponent or the
@@ -330,7 +330,7 @@ class IntGene(Gene[int]):
     MAX_BITS: ClassVar[int] = 256
 
     @classmethod
-    def random(cls, rng: random.Random) -> Self:
+    def random(cls, rng: Random) -> Self:
         """Create a gene with a random integer.
 
         With 20% probability the value is one of ``_INT_EDGES``, with 40% it
@@ -351,7 +351,7 @@ class IntGene(Gene[int]):
         value = rng.getrandbits(rng.randint(1, 128))
         return cls(-value if rng.random() < 0.5 else value)
 
-    def mutate(self, rng: random.Random) -> Self:
+    def mutate(self, rng: Random) -> Self:
         """Create a gene with a mutated integer.
 
         One operation is chosen with equal probability: add a value in
@@ -393,7 +393,7 @@ class FloatGene(Gene[float]):
     py_type = float
 
     @classmethod
-    def random(cls, rng: random.Random) -> Self:
+    def random(cls, rng: Random) -> Self:
         """Create a gene with a random float.
 
         With 15% probability the value is one of ``_FLOAT_EDGES``, with 35%
@@ -417,7 +417,7 @@ class FloatGene(Gene[float]):
         (raw,) = struct.unpack("<d", rng.randbytes(8))
         return cls(raw)
 
-    def mutate(self, rng: random.Random) -> Self:
+    def mutate(self, rng: Random) -> Self:
         """Create a gene with a mutated float.
 
         One operation is chosen with equal probability: flip one bit of the
@@ -459,7 +459,7 @@ class ComplexGene(Gene[complex]):
     py_type = complex
 
     @classmethod
-    def random(cls, rng: random.Random) -> Self:
+    def random(cls, rng: Random) -> Self:
         """Create a gene with a random complex number.
 
         With 20% probability the number is purely imaginary, with 10% both
@@ -479,7 +479,7 @@ class ComplexGene(Gene[complex]):
             return cls(complex(rng.choice(_FLOAT_EDGES), rng.choice(_FLOAT_EDGES)))
         return cls(complex(FloatGene.random(rng).value, FloatGene.random(rng).value))
 
-    def mutate(self, rng: random.Random) -> Self:
+    def mutate(self, rng: Random) -> Self:
         """Create a gene with a mutated complex number.
 
         One operation is chosen with equal probability: mutate the real part,
@@ -519,7 +519,7 @@ class BoolGene(Gene[bool]):
     py_type = bool
 
     @classmethod
-    def random(cls, rng: random.Random) -> Self:
+    def random(cls, rng: Random) -> Self:
         """Create a gene with a random boolean.
 
         The value is a single random bit, so ``True`` and ``False`` are
@@ -533,7 +533,7 @@ class BoolGene(Gene[bool]):
         """
         return cls(bool(rng.getrandbits(1)))
 
-    def mutate(self, rng: random.Random) -> Self:
+    def mutate(self, rng: Random) -> Self:
         """Create a gene with the opposite boolean value.
 
         Args:
@@ -551,7 +551,7 @@ class StrGene(Gene[str]):
     py_type = str
 
     @staticmethod
-    def _random_char(rng: random.Random) -> str:
+    def _random_char(rng: Random) -> str:
         """Return a single random character from a mix of character ranges.
 
         The character is printable ASCII with 60% probability, an ASCII
@@ -577,7 +577,7 @@ class StrGene(Gene[str]):
         return chr(rng.randint(0x10000, 0x10FFFF))
 
     @classmethod
-    def random(cls, rng: random.Random) -> Self:
+    def random(cls, rng: Random) -> Self:
         """Create a gene with a random string.
 
         With 15% probability the string is one of ``_INTERESTING_STRINGS``.
@@ -594,7 +594,7 @@ class StrGene(Gene[str]):
             return cls(rng.choice(_INTERESTING_STRINGS))
         return cls("".join(cls._random_char(rng) for _ in range(_random_len(rng))))
 
-    def mutate(self, rng: random.Random) -> Self:
+    def mutate(self, rng: Random) -> Self:
         """Create a gene with a mutated string.
 
         With 15% probability one of ``_INTERESTING_STRINGS`` is inserted at a
@@ -616,7 +616,7 @@ class StrGene(Gene[str]):
         chars = _mutate_seq(list(self.value), rng, lambda: self._random_char(rng))
         return type(self)("".join(chars))
 
-    def crossover(self, other: Self, rng: random.Random) -> Self:
+    def crossover(self, other: Self, rng: Random) -> Self:
         """Create a child string by splicing both parents with ``_splice``.
 
         Args:
@@ -636,7 +636,7 @@ class BytesGene(Gene[bytes]):
     py_type = bytes
 
     @classmethod
-    def random(cls, rng: random.Random) -> Self:
+    def random(cls, rng: Random) -> Self:
         """Create a gene with random bytes.
 
         The length comes from ``_random_len`` and each byte from
@@ -650,7 +650,7 @@ class BytesGene(Gene[bytes]):
         """
         return cls(bytes(_random_byte(rng) for _ in range(_random_len(rng))))
 
-    def mutate(self, rng: random.Random) -> Self:
+    def mutate(self, rng: Random) -> Self:
         """Create a gene with bytes mutated by ``_mutate_bytes``.
 
         Args:
@@ -661,7 +661,7 @@ class BytesGene(Gene[bytes]):
         """
         return type(self)(bytes(_mutate_bytes(self.value, rng)))
 
-    def crossover(self, other: Self, rng: random.Random) -> Self:
+    def crossover(self, other: Self, rng: Random) -> Self:
         """Create child bytes by splicing both parents with ``_splice``.
 
         Args:
@@ -686,7 +686,7 @@ class ByteArrayGene(Gene[bytearray]):
     py_type = bytearray
 
     @classmethod
-    def random(cls, rng: random.Random) -> Self:
+    def random(cls, rng: Random) -> Self:
         """Create a gene with a random byte array.
 
         Uses the same generation strategy as ``BytesGene.random``.
@@ -699,7 +699,7 @@ class ByteArrayGene(Gene[bytearray]):
         """
         return cls(bytearray(BytesGene.random(rng).value))
 
-    def mutate(self, rng: random.Random) -> Self:
+    def mutate(self, rng: Random) -> Self:
         """Create a gene with a byte array mutated by ``_mutate_bytes``.
 
         Args:
@@ -710,7 +710,7 @@ class ByteArrayGene(Gene[bytearray]):
         """
         return type(self)(_mutate_bytes(self.value, rng))
 
-    def crossover(self, other: Self, rng: random.Random) -> Self:
+    def crossover(self, other: Self, rng: Random) -> Self:
         """Create a child byte array by splicing both parents with ``_splice``.
 
         Args:

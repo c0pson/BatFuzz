@@ -10,7 +10,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import Any, Self
 import inspect
-import random
+from random import Random
 import typing
 import copy
 
@@ -72,7 +72,7 @@ class Genome:
     genes: dict[str, Gene[Any]]
 
     @classmethod
-    def random(cls, schema: Schema, rng: random.Random) -> Self:
+    def random(cls, schema: Schema, rng: Random) -> Self:
         """Create a genome with a random gene for every parameter.
 
         Args:
@@ -111,7 +111,7 @@ class Genome:
             )
         return cls({name: gene(values[name]) for name, gene in schema.items()})
 
-    def mutate(self, rng: random.Random, rate: float) -> Self:
+    def mutate(self, rng: Random, rate: float) -> Self:
         """Create a copy of the genome with some genes mutated.
 
         Every gene is mutated independently with probability ``rate``. If no

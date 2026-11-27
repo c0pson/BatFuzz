@@ -4,11 +4,114 @@ The memory limit uses the ``RLIMIT_AS`` resource limit of Linux, which caps
 the virtual address space of the worker process. Allocations exceeding it
 fail immediately with ``MemoryError``, so a memory-hungry input is reported
 like any other bug instead of the operating system killing the worker.
+
+The timeout uses a ``SIGALRM`` interval timer. When it expires, the signal
+handler raises ``TargetTimeout`` inside the running target, interrupting it
+at the line it is currently executing, so a hanging input is reported
+without killing the worker either.
 """
 
 from collections.abc import Generator
 from contextlib import contextmanager
+from types import FrameType
+import math
 import re
+
+
+class TargetTimeout(BaseException):
+    """Raised inside the target when its execution time limit expires.
+
+    Derived from ``BaseException`` rather than ``Exception``, so that a
+    target catching ``Exception`` cannot accidentally swallow the timeout
+    and keep running.
+
+    Attributes:
+        seconds: The time limit that was exceeded.
+    """
+
+    def __init__(self, seconds: float) -> None:
+        """Create the exception.
+
+        Args:
+            seconds: The time limit that was exceeded.
+        """
+        super().__init__(f"execution exceeded the time limit of {seconds:g} s")
+        self.seconds = seconds
+
+
+def check_timeout(value: float | None) -> float | None:
+    """Validate a time limit given in the ``@fuzz`` decorator.
+
+    Args:
+        value: The time limit in seconds, or ``None`` for no limit.
+
+    Returns:
+        float | None: The time limit as a ``float``, or ``None``.
+
+    Raises:
+        TypeError: If ``value`` is not a number.
+        ValueError: If ``value`` is not a positive finite number.
+    """
+    if value is None:
+        return None
+    if isinstance(value, bool) or not isinstance(value, int | float):
+        raise TypeError(f"timeout must be a number of seconds, got {type(value).__name__}")
+    if not math.isfinite(value) or value <= 0:
+        raise ValueError(f"timeout must be a positive number of seconds, got {value!r}")
+    return float(value)
+
+
+@contextmanager
+def time_limit(seconds: float | None) -> Generator[None]:
+    """Interrupt the code inside the ``with`` block after a time limit.
+
+    A ``SIGALRM`` handler is installed and a one-shot real-time timer is
+    started. If the block is still running when it expires, ``TargetTimeout``
+    is raised at the line currently executing. The timer is stopped and the
+    previous handler restored when the block ends. ``None`` applies no limit.
+
+    The handler can only run between Python bytecode instructions, so a
+    single long call into C code (for example a catastrophic regular
+    expression) is interrupted only after that call returns. The block must
+    run in the main thread, and the target must not use ``SIGALRM`` itself.
+
+    Args:
+        seconds: The time limit in seconds, or ``None``.
+
+    Yields:
+        None: Control to the ``with`` block while the timer is running.
+
+    Raises:
+        TargetTimeout: If the block runs longer than ``seconds``.
+        RuntimeError: If ``seconds`` is given on a platform without
+            ``SIGALRM`` (Windows).
+    """
+    if seconds is None:
+        yield
+        return
+    import signal
+    if not hasattr(signal, "setitimer"):
+        raise RuntimeError("timeout is only supported on Linux and other POSIX systems")
+
+    def expire(signum: int, frame: FrameType | None) -> None:
+        """Raise the timeout inside the interrupted code.
+
+        Args:
+            signum: The signal number, always ``SIGALRM``.
+            frame: The frame that was executing, unused.
+
+        Raises:
+            TargetTimeout: Always.
+        """
+        raise TargetTimeout(seconds)
+
+    previous = signal.signal(signal.SIGALRM, expire)
+    signal.setitimer(signal.ITIMER_REAL, seconds)
+    try:
+        yield
+    finally:
+        signal.setitimer(signal.ITIMER_REAL, 0)
+        signal.signal(signal.SIGALRM, previous)
 
 _UNITS = {"": 1, "K": 1024, "M": 1024**2, "G": 1024**3, "T": 1024**4}
 """Multipliers of size suffixes. All units are binary (``1K == 1024``)."""

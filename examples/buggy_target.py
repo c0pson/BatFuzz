@@ -203,6 +203,52 @@ def print_labels(copies: int) -> int:
     return len(buffer)
 
 
+@fuzz(iterations=300, timeout=0.05)
+def days_until_restocked(stock: int, delivery: int) -> int:
+    """Return how many days of deliveries it takes to fill a shelf to 100.
+
+    Bug: negative deliveries are rejected, but a delivery of ``0`` never
+    fills the shelf, so the loop runs forever. A very negative stock also
+    makes the loop run for an impractically long time. With
+    ``timeout=0.05`` both are reported as a timeout instead of hanging.
+
+    Args:
+        stock: The current stock.
+        delivery: The number of items delivered per day.
+
+    Returns:
+        int: The number of days, or ``-1`` for a negative delivery.
+    """
+    if delivery < 0:
+        return -1
+    days = 0
+    while stock < 100:
+        stock += delivery
+        days += 1
+    return days
+
+
+@fuzz
+def items_per_box(items: int, boxes: int) -> int:
+    """Split items evenly into boxes for the packing station.
+
+    Bug: ``/`` is true division and returns a ``float``, although the
+    function promises an ``int`` (``//`` was meant). Nothing crashes here,
+    but callers using the result as a count or an index will. BatFuzz
+    reports it as an invalid return.
+
+    Args:
+        items: The number of items.
+        boxes: The number of boxes.
+
+    Returns:
+        int: The number of items per box, or ``0`` without boxes.
+    """
+    if boxes <= 0:
+        return 0
+    return items / boxes
+
+
 @fuzz
 def format_price(cents: int) -> str:
     """Format a price given in cents, for example ``"12.05"``.

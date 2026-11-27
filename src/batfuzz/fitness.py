@@ -17,11 +17,16 @@ from typing import Any, Self
 from pathlib import Path
 
 import sysconfig
+import inspect
+import linecache
 import traceback
 import warnings
 import time
 import sys
 import os
+
+from batfuzz.limits import TargetTimeout, time_limit
+from batfuzz.typecheck import describe_hint, describe_value, matches
 
 _monitoring = sys.monitoring
 _EVENTS = (
@@ -48,41 +53,81 @@ def _default_excluded() -> list[Path]:
     return [Path(d).resolve() for d in dirs]
 
 
+_PACKAGE_DIR = Path(__file__).resolve().parent
+"""Directory of the BatFuzz package, whose frames are skipped in crash locations."""
+
+
+def _def_line(file: str, first_line: int) -> int:
+    """Find the ``def`` line of a function whose code starts at ``first_line``.
+
+    For a decorated function, ``co_firstlineno`` points at the first
+    decorator, so the source is scanned forward for the ``def`` keyword.
+
+    Args:
+        file: The source file of the function.
+        first_line: The ``co_firstlineno`` of the function's code.
+
+    Returns:
+        int: The line of ``def`` or ``async def``, or ``first_line`` if the
+        source is not available or no such line follows within 50 lines.
+    """
+    for line in range(first_line, first_line + 50):
+        text = linecache.getline(file, line).lstrip()
+        if not text:
+            break
+        if text.startswith(("def ", "async def ")):
+            return line
+    return first_line
+
+
 @dataclass(frozen=True)
 class Crash:
-    """An exception raised by the target function.
+    """An exception raised by the target function, or a limit it exceeded.
 
     Attributes:
         exc_type: Name of the exception class, prefixed with its module
-            unless it is a built-in exception.
+            unless it is a built-in exception, or ``"Timeout"``.
         message: The exception message.
         file: File of the innermost frame where the exception was raised.
         line: Line of the innermost frame where the exception was raised.
+        kind: ``"crash"`` for an ordinary exception, ``"memory"`` for a
+            ``MemoryError``, ``"timeout"`` for an exceeded time limit and
+            ``"return"`` for a return value not matching the return type hint.
     """
     exc_type: str
     message: str
     file: str
     line: int
+    kind: str = "crash"
 
     @property
-    def signature(self) -> tuple[str, str, int]:
+    def signature(self) -> tuple[str, str, str, int]:
         """Identity of the crash used for deduplication.
 
-        Two crashes with the same exception type raised at the same location
-        are considered the same bug, regardless of their messages.
+        Two crashes of the same kind and exception type raised at the same
+        location are considered the same bug, regardless of their messages.
+        All timeouts of a target are considered the same, because a hanging
+        loop is interrupted at a different line every time.
 
         Returns:
-            tuple[str, str, int]: The exception type, file and line.
+            tuple[str, str, str, int]: The kind, exception type, file and
+            line, with an empty file and line ``0`` for timeouts.
         """
-        return (self.exc_type, self.file, self.line)
+        if self.kind == "timeout":
+            return (self.kind, self.exc_type, "", 0)
+        return (self.kind, self.exc_type, self.file, self.line)
 
     @classmethod
     def from_exception(cls, exc: BaseException) -> Self:
         """Describe a caught exception.
 
-        The location is taken from the last frame of the traceback. An
-        exception whose ``__str__`` itself fails gets the message
-        ``"<unprintable>"`` instead of crashing the fuzzer.
+        The location is taken from the innermost frame of the traceback that
+        does not belong to BatFuzz itself, which for a timeout is the line
+        the target was executing when it was interrupted. ``TargetTimeout``
+        becomes kind ``"timeout"`` named ``"Timeout"``, and ``MemoryError``
+        becomes kind ``"memory"`` with the message ``"memory limit exceeded"``
+        when it has none. An exception whose ``__str__`` itself fails gets the
+        message ``"<unprintable>"`` instead of crashing the fuzzer.
 
         Args:
             exc: The exception raised by the target.
@@ -96,10 +141,41 @@ class Crash:
             message = str(exc)
         except Exception:
             message = "<unprintable>"
-        frames = traceback.extract_tb(exc.__traceback__)
+        kind = "crash"
+        if isinstance(exc, TargetTimeout):
+            name, kind = "Timeout", "timeout"
+        elif isinstance(exc, MemoryError):
+            kind = "memory"
+            message = message or "memory limit exceeded"
+        frames = [
+            frame for frame in traceback.extract_tb(exc.__traceback__)
+            if not Path(frame.filename).resolve().is_relative_to(_PACKAGE_DIR)
+        ]
         if frames:
-            return cls(name, message, frames[-1].filename, frames[-1].lineno or 0)
-        return cls(name, message, "<unknown>", 0)
+            return cls(name, message, frames[-1].filename, frames[-1].lineno or 0, kind)
+        return cls(name, message, "<unknown>", 0, kind)
+
+    @classmethod
+    def invalid_return(cls, func: Callable[..., Any], hint: object, value: object) -> Self:
+        """Describe a return value that does not match the return type hint.
+
+        The crash is named ``"InvalidReturnType"`` and located at the ``def``
+        line of the target, so all invalid returns of a target are reported
+        as one finding showing the first offending value.
+
+        Args:
+            func: The target function.
+            hint: The return type hint of the target.
+            value: The value the target returned.
+
+        Returns:
+            Self: The crash description.
+        """
+        code = getattr(inspect.unwrap(func), "__code__", None)
+        file = code.co_filename if code is not None else "<unknown>"
+        line = _def_line(file, code.co_firstlineno) if code is not None else 0
+        message = f"expected {describe_hint(hint)}, got {describe_value(value)}"
+        return cls("InvalidReturnType", message, file, line, "return")
 
 
 @dataclass(frozen=True)
@@ -311,12 +387,36 @@ class CoverageTracer:
             _monitoring.free_tool_id(self._tool)
 
 
-def execute(func: Callable[..., Any], arguments: Mapping[str, Any], tracer: CoverageTracer) -> Execution:
+def _safe_matches(value: object, hint: object) -> bool:
+    """Check a return value with ``matches``, never failing the fuzzer.
+
+    Values that break the check itself, for example self-referencing
+    containers exceeding the recursion limit or objects whose ``__eq__`` or
+    ``__iter__`` raise, are accepted.
+
+    Args:
+        value: The value returned by the target.
+        hint: The return type hint of the target.
+
+    Returns:
+        bool: The result of ``matches``, or ``True`` if the check failed.
+    """
+    try:
+        return matches(value, hint)
+    except Exception:
+        return True
+
+
+def execute(func: Callable[..., Any], arguments: Mapping[str, Any], tracer: CoverageTracer, timeout: float | None = None, returns: object | None = None) -> Execution:
     """Call the target function once and record what happened.
 
-    The call is measured by ``tracer``. Any ``Exception`` raised by the
-    target is caught and described as a ``Crash``; ``KeyboardInterrupt``,
-    ``SystemExit`` and other ``BaseException`` subclasses propagate. All
+    The call is measured by ``tracer`` and interrupted after ``timeout``
+    seconds. Any ``Exception`` raised by the target and an exceeded time
+    limit are caught and described as a ``Crash``; ``KeyboardInterrupt``,
+    ``SystemExit`` and other ``BaseException`` subclasses propagate. If the
+    call returns normally and ``returns`` is given, the return value is
+    checked with ``matches`` and an invalid one is described as a ``Crash``
+    of kind ``"return"``. The check is not included in the duration. All
     warnings are recorded, including ones that would normally be shown only
     once.
 
@@ -324,20 +424,27 @@ def execute(func: Callable[..., Any], arguments: Mapping[str, Any], tracer: Cove
         func: The target function.
         arguments: Keyword arguments for the call, see ``Genome.arguments``.
         tracer: The coverage tracer of the current fuzzing session.
+        timeout: Maximum execution time in seconds, or ``None`` for no limit.
+        returns: The return type hint to check, see ``return_type_of``, or
+            ``None`` to skip the check.
 
     Returns:
         Execution: Coverage, duration, crash and warnings of the call.
     """
     crash = None
+    result: object = None
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")
         start = time.perf_counter()
         with tracer:
             try:
-                func(**arguments)
-            except Exception as exc:
+                with time_limit(timeout):
+                    result = func(**arguments)
+            except (Exception, TargetTimeout) as exc:
                 crash = Crash.from_exception(exc)
         duration = time.perf_counter() - start
+        if crash is None and returns is not None and not _safe_matches(result, returns):
+            crash = Crash.invalid_return(func, returns, result)
     return Execution(
         new_coverage=tracer.new_coverage,
         duration=duration,
@@ -365,7 +472,7 @@ class Fitness:
     coverage_weight: float = 1.0
     new_crash_weight: float = 100.0
     new_warning_weight: float = 10.0
-    seen_crashes: set[tuple[str, str, int]] = field(default_factory=set)
+    seen_crashes: set[tuple[str, str, str, int]] = field(default_factory=set)
     seen_warnings: set[tuple[str, str, int]] = field(default_factory=set)
 
     def score(self, execution: Execution) -> float:

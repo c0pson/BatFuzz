@@ -58,7 +58,8 @@ def run_all(paths: list[str], workers: int | None = None, iterations: int | None
         log_path: Where to write the detailed log, or ``None`` for no log.
 
     Returns:
-        int: ``1`` if a crash was found or a target failed, otherwise ``0``.
+        int: ``1`` if a crash, timeout or invalid return was found or a
+        target failed, otherwise ``0``.
     """
     for f in collect_files(paths):
         load_file(f)
@@ -103,4 +104,4 @@ def run_all(paths: list[str], workers: int | None = None, iterations: int | None
         console.summary(summary, log_path)
         if log is not None:
             log.summary(summary)
-    return 1 if summary.crashes or summary.errors else 0
+    return 1 if summary.crashes or summary.timeouts or summary.invalid_returns or summary.errors else 0

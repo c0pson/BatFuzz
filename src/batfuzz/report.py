@@ -63,10 +63,11 @@ def status_of(report: FuzzReport) -> str:
         report: The report of the target.
 
     Returns:
-        str: ``"FAIL"`` if a crash was found, ``"WARN"`` if only warnings
-        were found, and ``"OK"`` otherwise.
+        str: ``"FAIL"`` if a crash, memory error, timeout or invalid return
+        was found,
+        ``"WARN"`` if only warnings were found, and ``"OK"`` otherwise.
     """
-    if report.crashes:
+    if report.failures:
         return "FAIL"
     if report.warnings:
         return "WARN"
@@ -111,7 +112,10 @@ class Summary:
 
     Attributes:
         targets: Number of targets that finished or failed.
-        crashes: Number of unique crashes.
+        crashes: Number of unique crashes, including memory errors.
+        timeouts: Number of targets that exceeded their time limit.
+        invalid_returns: Number of targets that returned a value not
+            matching their return type hint.
         warnings: Number of unique warnings.
         errors: Number of targets that could not be fuzzed or whose worker
             process died.
@@ -119,6 +123,8 @@ class Summary:
     """
     targets: int = 0
     crashes: int = 0
+    timeouts: int = 0
+    invalid_returns: int = 0
     warnings: int = 0
     errors: int = 0
     executions: int = 0
@@ -131,6 +137,8 @@ class Summary:
         """
         self.targets += 1
         self.crashes += len(report.crashes)
+        self.timeouts += len(report.timeouts)
+        self.invalid_returns += len(report.invalid_returns)
         self.warnings += len(report.warnings)
         self.executions += report.executions
 
@@ -218,6 +226,8 @@ class Console:
         """
         name = self._paint(f"{short_path(report.file)}::{report.qualname}", "bold")
         limit = "" if report.mem_limit is None else f", mem limit {format_size(report.mem_limit)}"
+        if report.timeout is not None:
+            limit += f", timeout {report.timeout:g}s"
         stats = self._paint(
             f"{report.executions} execs, {len(report.history)} gens, "
             f"coverage {report.coverage}, {report.duration:.2f}s{limit}",
@@ -231,7 +241,8 @@ class Console:
         """Print a single finding below its target.
 
         Args:
-            finding: The crash or warning to print.
+            finding: The crash, memory error, timeout, invalid return or
+                warning to print.
         """
         style = "yellow" if finding.kind == "warning" else "red"
         title = self._paint(f"{finding.kind:<7}", style, "bold")
@@ -272,6 +283,10 @@ class Console:
             self._paint(_plural(summary.crashes, "crash"), "red" if summary.crashes else "green"),
             self._paint(_plural(summary.warnings, "warning"), "yellow" if summary.warnings else "green"),
         ]
+        if summary.invalid_returns:
+            parts.insert(3, self._paint(_plural(summary.invalid_returns, "invalid return"), "red"))
+        if summary.timeouts:
+            parts.insert(3, self._paint(_plural(summary.timeouts, "timeout"), "red"))
         if summary.errors:
             parts.append(self._paint(_plural(summary.errors, "error"), "magenta"))
         self._print(self._paint("Summary: ", "bold") + ", ".join(parts))
@@ -354,8 +369,14 @@ class LogFile:
         )
         if report.mem_limit is not None:
             self._write(f"memory limit: {format_size(report.mem_limit)}")
+        if report.timeout is not None:
+            self._write(f"time limit:   {report.timeout:g}s")
+        if report.returns is not None:
+            self._write(f"return type:  {report.returns}")
         self._write(
             f"findings: {_plural(len(report.crashes), 'crash')}, "
+            f"{_plural(len(report.timeouts), 'timeout')}, "
+            f"{_plural(len(report.invalid_returns), 'invalid return')}, "
             f"{_plural(len(report.warnings), 'warning')}"
         )
         for index, finding in enumerate(report.findings, start=1):
@@ -401,6 +422,8 @@ class LogFile:
         self._write(f"targets:    {summary.targets}")
         self._write(f"executions: {summary.executions}")
         self._write(f"crashes:    {summary.crashes}")
+        self._write(f"timeouts:   {summary.timeouts}")
+        self._write(f"returns:    {summary.invalid_returns}")
         self._write(f"warnings:   {summary.warnings}")
         self._write(f"errors:     {summary.errors}")
 
