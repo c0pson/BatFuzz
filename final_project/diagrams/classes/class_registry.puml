@@ -1,0 +1,26 @@
+@startuml class_registry
+!include style.iuml
+
+class "registry" as mod <<module>> {
+  + fuzz(func, iterations, seeds, mem_limit, timeout, check_return)
+}
+
+class TargetFunc <<dataclass>> {
+  + func : Callable
+  + file : str
+  + qualname : str
+  + iterations : int
+  {field} + seeds : tuple[Mapping]
+  + mem_limit : int | None
+  + timeout : float | None
+  + check_return : bool
+}
+
+class "limits" as ext <<external>> {
+  {field} check_timeout()
+  {field} parse_size()
+}
+
+mod "1" o-- "*" TargetFunc : stores in _registry
+mod ..> ext : validates with
+@enduml

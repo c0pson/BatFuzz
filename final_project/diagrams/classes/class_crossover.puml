@@ -1,0 +1,13 @@
+@startuml class_crossover
+!include style.iuml
+
+class "crossover" as mod <<module>> {
+  + crossover(a, b, rng) : Genome
+}
+
+class "genome" as ext <<external>> {
+  {field} Genome
+}
+
+mod ..> ext : <<use>>
+@enduml

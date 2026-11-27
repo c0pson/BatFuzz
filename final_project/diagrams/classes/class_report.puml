@@ -1,0 +1,49 @@
+@startuml class_report
+!include style.iuml
+
+class "report" as mod <<module>> {
+  + short_path(file) : str
+  + status_of(report) : str
+}
+
+class Console {
+  + stream : IO[str]
+  + color : bool
+  + header(targets, workers, log_path)
+  + report(report)
+  + error(status, file, qualname, message)
+  + summary(summary, log_path)
+}
+
+class LogFile {
+  + path : Path
+  + header(paths, workers, iterations, seed)
+  + report(report)
+  + error(status, file, qualname, message)
+  + summary(summary)
+  + close()
+}
+
+class Summary <<dataclass>> {
+  + targets : int
+  + crashes : int
+  + timeouts : int
+  + invalid_returns : int
+  + warnings : int
+  + errors : int
+  + executions : int
+  + add(report)
+  + add_error()
+}
+
+class "fuzzer" as fz <<external>> {
+  {field} FuzzReport
+  {field} Finding
+}
+
+mod <.. Console : <<use>>
+mod <.. LogFile : <<use>>
+Console ..> Summary
+LogFile ..> Summary
+Summary ..> fz : reads
+@enduml

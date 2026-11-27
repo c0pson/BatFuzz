@@ -1,0 +1,16 @@
+@startuml class_runner
+!include style.iuml
+
+class "runner" as mod <<module>> {
+  + run_all(paths, workers, iterations, seed, log_path) : int
+}
+
+class "used modules" as ext <<external>> {
+  {field} discovery: collect_files(), load_file()
+  {field} registry: _registry
+  {field} fuzzer: fuzz_target(), FuzzReport
+  {field} report: Console, LogFile, Summary
+}
+
+mod ..> ext : <<use>>
+@enduml

@@ -1,0 +1,69 @@
+@startuml class_fitness
+!include style.iuml
+
+class "fitness" as mod <<module>> {
+  + execute(func, arguments, tracer, timeout, returns) : Execution
+}
+
+class CoverageTracer {
+  + covered : set[tuple]
+  + new_coverage : int
+  + __enter__() : Self
+  + __exit__(...)
+  + close()
+}
+
+class Fitness <<dataclass>> {
+  + coverage_weight : float
+  + new_crash_weight : float
+  + new_warning_weight : float
+  + seen_crashes : set
+  + seen_warnings : set
+  + score(execution) : float
+}
+
+class Execution <<dataclass>> {
+  + new_coverage : int
+  + duration : float
+  + crash : Crash | None
+  {field} + warnings : tuple[EmittedWarning]
+}
+
+class Crash <<dataclass>> {
+  + exc_type : str
+  + message : str
+  + file : str
+  + line : int
+  + kind : str
+  + signature : tuple
+  + {static} from_exception(exc) : Self
+  + {static} invalid_return(func, hint, value) : Self
+}
+
+class EmittedWarning <<dataclass>> {
+  + category : str
+  + message : str
+  + file : str
+  + line : int
+  + signature : tuple
+  + {static} from_message(record) : Self
+}
+
+class "limits" as lim <<external>> {
+  {field} time_limit()
+  {field} TargetTimeout
+}
+
+class "typecheck" as tc <<external>> {
+  {field} matches()
+}
+
+mod ..> CoverageTracer : <<use>>
+mod ..> Execution : <<create>>
+Fitness ..> Execution : scores
+Execution "1" *-- "0..1" Crash
+Execution "1" *-- "*" EmittedWarning
+Crash -[hidden]right- EmittedWarning
+mod ..> lim
+mod ..> tc
+@enduml

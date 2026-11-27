@@ -1,0 +1,16 @@
+@startuml class_cli
+!include style.iuml
+
+class "~__main__" as main <<module>>
+
+class "cli" as cli <<module>> {
+  + main() : int
+}
+
+class "runner" as ext <<external>> {
+  {field} run_all()
+}
+
+main ..> cli : calls main()
+cli ..> ext : calls
+@enduml

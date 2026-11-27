@@ -1,0 +1,56 @@
+@startuml class_fuzzer
+!include style.iuml
+
+class "fuzzer" as mod <<module>> {
+  + fuzz_target(target, iterations, rng_seed, config) : FuzzReport
+}
+
+class FuzzReport <<dataclass>> {
+  + qualname : str
+  + file : str
+  + mem_limit : int | None
+  + timeout : float | None
+  + returns : str | None
+  + executions : int
+  + duration : float
+  + coverage : int
+  + findings : list[Finding]
+  + history : list[GenerationStats]
+  + failures, crashes, timeouts : list[Finding]
+  + invalid_returns, warnings : list[Finding]
+}
+
+class Finding <<dataclass>> {
+  + kind : str
+  + category : str
+  + message : str
+  + file : str
+  + line : int
+  + arguments : dict[str, str]
+  + generation : int
+  + execution : int
+  + count : int
+}
+
+class GenerationStats <<dataclass>> {
+  + generation : int
+  + executions : int
+  + coverage : int
+  + best_fitness : float
+  + findings : int
+}
+
+class "used modules" as ext <<external>> {
+  {field} registry: TargetFunc
+  {field} population: Population, EvolutionConfig
+  {field} genome: Genome, schema_of()
+  {field} fitness: CoverageTracer, Fitness, execute()
+  {field} limits: memory_limit()
+  {field} typecheck: return_type_of()
+}
+
+mod ..> FuzzReport : <<create>>
+mod .right.> ext : <<use>>
+FuzzReport "1" *-- "*" Finding
+FuzzReport "1" *-- "*" GenerationStats
+@enduml

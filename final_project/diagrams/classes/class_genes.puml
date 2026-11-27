@@ -1,0 +1,38 @@
+@startuml class_genes
+!include style.iuml
+skinparam nodesep 15
+hide <<leaf>> members
+hide <<leaf>> circle
+hide <<leaf>> stereotype
+
+abstract class "Gene<T>" as Gene <<dataclass>> {
+  + value : T
+  + {static} py_type : type
+  + {static} for_type(tp) : type[Gene]
+  + {static} {abstract} random(rng) : Self
+  + {abstract} mutate(rng) : Self
+  + crossover(other, rng) : Self
+}
+
+class IntGene <<leaf>>
+class FloatGene <<leaf>>
+class ComplexGene <<leaf>>
+class BoolGene <<leaf>>
+class StrGene <<leaf>>
+class BytesGene <<leaf>>
+class ByteArrayGene <<leaf>>
+
+Gene <|-- IntGene
+Gene <|-- FloatGene
+Gene <|-- ComplexGene
+Gene <|-- BoolGene
+Gene <|-- StrGene
+Gene <|-- BytesGene
+Gene <|-- ByteArrayGene
+
+' note bottom of BytesGene
+'   Every subclass implements random() and mutate().
+'   StrGene, BytesGene and ByteArrayGene also
+'   override crossover() with splicing.
+' end note
+@enduml

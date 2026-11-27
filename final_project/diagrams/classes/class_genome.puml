@@ -1,0 +1,27 @@
+@startuml class_genome
+!include style.iuml
+
+class "genome" as mod <<module>> {
+  + schema_of(func) : Schema
+}
+
+class Schema <<alias>> {
+  dict[str, type[Gene]]
+}
+
+class Genome <<dataclass>> {
+  + genes : dict[str, Gene]
+  + {static} random(schema, rng) : Self
+  + {static} from_values(schema, values) : Self
+  + mutate(rng, rate) : Self
+  + arguments() : dict[str, Any]
+}
+
+class "genes" as ext <<external>> {
+  {field} Gene
+}
+
+mod ..> Schema : <<create>>
+Schema ..> Genome : describes
+Genome "1" *-- "*" ext : one gene per parameter
+@enduml

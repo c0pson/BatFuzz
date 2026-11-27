@@ -1,0 +1,42 @@
+@startuml class_population
+!include style.iuml
+
+class Population <<dataclass>> {
+  + schema : Schema
+  {field} + genomes : tuple[Genome]
+  + config : EvolutionConfig
+  {field} + archive : tuple[Individual]
+  + generation : int
+  + {static} initial(schema, rng, config, seeds) : Self
+  + evolve(fitness, rng) : Self
+}
+
+class EvolutionConfig <<dataclass>> {
+  + size : int = 64
+  + archive_size : int = 32
+  + tournament : int = 3
+  + crossover_rate : float = 0.5
+  + mutation_rate : float = 0.3
+  + immigrant_rate : float = 0.05
+}
+
+class Individual <<dataclass>> {
+  + genome : Genome
+  + fitness : float
+}
+
+class "genome" as gen <<external>> {
+  {field} Genome
+  {field} Schema
+}
+
+class "crossover" as cx <<external>> {
+  {field} crossover()
+}
+
+Population "1" *-- "1" EvolutionConfig
+Population "1" o-- "*" Individual : archive
+Individual --> gen : genome
+Population ..> gen : genomes
+Population ..> cx : <<use>>
+@enduml

@@ -1,0 +1,20 @@
+@startuml class_limits
+!include style.iuml
+
+class "limits" as mod <<module>> {
+  + check_timeout(value) : float | None
+  + time_limit(seconds) <<contextmanager>>
+  + memory_limit(size) <<contextmanager>>
+  + parse_size(value) : int
+  + format_size(size) : str
+}
+
+class BaseException <<builtin>>
+
+class TargetTimeout {
+  + seconds : float
+}
+
+BaseException <|-- TargetTimeout
+mod ..> TargetTimeout : <<raise>>
+@enduml

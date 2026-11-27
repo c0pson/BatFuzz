@@ -1,0 +1,10 @@
+@startuml class_typecheck
+!include style.iuml
+
+class "typecheck" as mod <<module>> {
+  + return_type_of(func) : object | None
+  + matches(value, hint) : bool
+  + describe_hint(hint) : str
+  + describe_value(value) : str
+}
+@enduml

@@ -1,0 +1,72 @@
+@startuml modules_overview
+top to bottom direction
+skinparam shadowing false
+skinparam monochrome true
+skinparam componentStyle rectangle
+skinparam packageStyle rectangle
+skinparam nodesep 40
+skinparam ranksep 35
+skinparam ArrowFontSize 11
+
+actor User
+
+rectangle "User code" as usercode {
+  component "@fuzz\ndef target(x: int, s: str)" as target
+}
+
+package "Interface" {
+  component "registry" as registry
+  component "cli" as cli
+}
+
+package "Orchestration" {
+  component "runner" as runner
+  component "discovery" as discovery
+}
+
+package "Fuzzing engine" as engine {
+  component "fuzzer" as fuzzer
+
+  package "Input generation" {
+    component "population" as population
+    component "genome / crossover" as genome
+    component "genes" as genes
+  }
+
+  package "Execution and evaluation" {
+    component "fitness" as fitness
+    component "limits" as limits
+    component "typecheck" as typecheck
+  }
+}
+
+component "custom Gene subclass" as custom #line.dashed
+
+package "Reporting" {
+  component "report" as report
+}
+
+file "console output\nbatfuzz.log" as output
+
+User --> target : 1. decorates
+User --> cli : 2. batfuzz <paths>
+target --> registry : TargetFunc
+cli --> runner : paths
+runner -right-> discovery : paths
+discovery -[norank].> target : imports files
+registry -[norank]-> runner : targets
+runner --> fuzzer : TargetFunc
+
+fuzzer --> population : evolve(scores)
+population --> genome : select, cross, mutate
+genome --> genes : one gene per parameter
+custom .up.|> genes : registered by type
+fuzzer --> fitness : arguments
+fitness --> limits
+fitness --> typecheck
+fitness -[norank]-> fuzzer : Execution, score
+
+fuzzer --> report : FuzzReport
+genes -[hidden]-> report
+report --> output
+@enduml

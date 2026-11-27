@@ -1,0 +1,8 @@
+@startuml class_discovery
+!include style.iuml
+
+class "discovery" as mod <<module>> {
+  + collect_files(paths) : Iterator[Path]
+  + load_file(path) : ModuleType
+}
+@enduml
