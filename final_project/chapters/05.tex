@@ -1,50 +1,207 @@
 \chapter{Internal specification}
 
+\section{Concept of the BatFuzz}
+
+\subsubsection{The general idea}
+
+The generalized idea behind BatFuzz, is to use genetic algorithm, guided by branch coverage, and user specified limits to generate such inputs for functions, that might induce unexpected behavior. The goal is to cover as much code as possible in each function, and to find as many unexpected behaviors as possible.
+
+This library provides solution for automated, coverage guided, and easy to use tool for testing code. Fuzzing code can shorten time spent on creating manual tests, by finding boundaries in which functions work. It finds bugs, crashes, user specified limits exceeding, and wrong return types, by mimicking intelligent process of evolution. Inputs are not purely random, which may provide more coverage than simple bit flipping.
+
+To understand the later code and functionality of the BatFuzz, such terms have to be familiarized:
+
 \begin{itemize}
-\item concept of the system
-\item system architecture
-\item description of data structures (and data bases)
-\item components, modules, libraries, resume of important classes (if used)
-\item resume of important algorithms (if used)
-\item details of implementation of selected parts
-\item applied design patterns
-\item UML diagrams
+	\item \textbf{Coverage} is defining how much code in targeted function was reached during the execution. It is measured by the python built-in sys package – \verb|sys.monitoring.event| in which we can use \verb|LINE|, \verb|BRANCH_LEFT|, and \verb|BRANCH_RIGHT|.
+	\item \textbf{Target function} is python function created by the end user, that is tagged for fuzzing, by using decorator \verb|@fuzz| on top of the definition of the function. This is the user interface used to collect and later fuzz the selected functions.
+	\item \textbf{Gene} is the smallest unit of the genetic algorithm. In code gene is represented as data class, representing the input for the fuzzed function. It holds the value, type and methods for mutating, introducing diversity in population, and for crossing over with other genes.
+	\item \textbf{Genome} is the complete set of \textit{Genes}, that represent all inputs for the fuzzed function. In code, it is represented as data class holding list of \textit{Genes}, with functions that manage, and generalizes usage of methods from the \textit{Gene}.
+	\item \textbf{Individual} is Genome with additional information of fitness score.
+	\item \textbf{Population} represents the current generation of \textit{Genomes} and history of \textit{Individuals}. In the library it is represented as data class holding schema of the targeted function, list of current \textit{Genomes}, list of \textit{Individuals}, configuration of the \textit{Population} and the current generation.
+	\item \textbf{Fitness} is module capable of scoring how well fitted each \textit{Genome} is. The whole module defines what the crash is, how to catch warnings, function execution results, and tracker of the code coverage, that is based on how many branches, were reached during the whole fuzzing process. Last, but not least, fitness is defined as data class holding weights, defining how much each event is worth, and score method that measures how well-fitted inputs were, per execution.
+	\item \textbf{Mutation} is mechanism of creating a mutated copy of \textit{gene}. Mutation randomly modifies value held by the \textit{Gene}. This works by randomly switching bytes in the value.
 \end{itemize}
 
-% In detail documentation:
-% How it works, how to swap, create, modify in source code/user code 
+\subsubsection{Data flow}
 
-% % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % 
-% To use the minted package, import the package:                    %
-% \usepackage{minted}                                               %
-% and compile with the shell escape                                 %
-% pdflatex -shell-escape main                                       %
-% % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % 
+BatFuzz works in a specifically ordered steps. They are generally defines this way:
 
+\begin{enumerate}
+	\item Marking the function for fuzzing. This is the only step, that has to be done, by the user. Applying the \verb|@fuzz| decorator to a function registers it as a fuzzing target, making it available to the fuzzer in next steps.
+	\item Discovery and registration of the functions. This step searches the files or directories in provided command line argument, for the tagged functions. Decorated function is added to the dictionary holding the origin and qualified name (\verb|__qualname__|) as a key, and \verb|TargetFunc| holding metadata of the targeted function as a value. By holding the file from which function originates and qualified name, makes it less prone to bugs connected with duplicated names.
+	\item Generating population. This step creates first generation of inputs for each tagged function. Generated population is based on the provided seed, or is randomly created from the constant values, representing often breaking code inputs.
+	\item Running targets in loop. This step iterates through each new generation, while trying to create better and better inputs, that may cause unexpected behavior in fuzzed functions. In this step BatFuzz monitors the coverage, crashes, memory and time limits, and wrong return types, which helps create next generation of the population. During this stage, we also measure fitness of the whole population. To create new generation we also mutate, randomize, and populate by selecting and recombining genes.
+	\item Last step is generating the report file. This step is important, for fixing and understanding the unexpected behavior of the function. It provides the information of when and what caused the crash, what the crash was and when it happened.
+\end{enumerate}
 
-Use special environments for inline code, eg  \lstinline|int a;| (package \texttt{listings})% or  \mintinline{C++}|int a;| (package \texttt{minted})
-. Longer parts of code put in the figure environment, eg. code in Fig. \ref{fig:pseudocode:listings}% and Fig. \ref{fig:pseudocode:minted}
-. Very long listings–move to an appendix.
+\subsubsection{Limitations}
 
+To create a functional tool, that can be finished in defined time, there has to be done some compromises. Main disadvantage is the compatibility, limited to the Linux based operating systems. The similar or nearly same behavior, for other OSes can be done, but requires a lot of time, and knowledge on system specific APIs. Future work, planned after the submission of this thesis, includes making BatFuzz cross-platform, by replacing the Linux-specific mechanisms with portable solutions, so the library can run on Windows, and macOS.
 
-\clearpage
+\section{System architecture}
+
+\subsubsection{BatFuzz architecture layers}
+
+BatFuzz is a modular python library, that loosely couples modules, that can be easily swapped, or changed. This makes the solution easy to understand, modify and upgrade. Each layer has its own purpose. They are separated into such layers:
+
+\begin{itemize}
+	\item Interface – contains from \verb|cli.py| and \verb|__main__.py| files. This provides the \verb|batfuzz| and \verb|python -m batfuzz| commands, which is the user interface, for starting the fuzzing process. Interface for marking the target functions is python decorator \verb|@fuzz|.
+	\item Discovery Layer – this is the layer that collects python files that may contain target functions. The \verb|discovery.py| file after collecting the files, they import the collected files as modules and finds the tagged functions.
+	\item Orchestration – \verb|runner.py| is responsible for running multiple fuzzing processes in parallel, by using \verb|multiprocessing| library. To protect whole process from crashing, it isolates each target, so they do not affect each other.
+	\item Evolution – this layer is responsible for the whole process of creating mutating and reproducing of inputs. This is achieved by these four modules:
+	\begin{itemize}
+		\item \verb|genes.py| contains generic \verb|Gene[T]| class, which acts as a base class for the type specific genes classes like \verb|IntGene|, \verb|StrGene|, \verb|BytesGene|. This allows to generalize the structure, and allows further additions to the more complex data types.
+		\item \verb|genome.py| provides the \verb|schema_of| function, which inspects the signature and type hints of the target function and builds its schema. This is mapping from each parameter name to the gene class responsible for generating its values. The file defines \verb|Genome| class, which creates dictionary with every parameter to a concrete gene, where parameter name acts as a key, and \textit{Gene} is a value mapped to this key. Once evaluated, a genome is paired with its fitness score to form an \verb|Individual| of the population.
+		\item \verb|population.py| handles the whole process of evolution for the whole generation. It defines \verb|Individual| and \verb|Population|. \textit{Population} is created from \textit{Individuals}, that are being managed inside the \verb|Population| class. This class is using \verb|EvolutionConfig| as a key for properly handling the whole population. It contains values describing size, memory size, and rates on how often random events, like crossover, mutation, and immigration happens in the whole population. The \verb|Individual| is represented as a \textit{Genome} with its saved fitness score.
+		\item \verb|crossover.py| is helper module, making the code base easier to understand, that combines two parent genomes into a child.
+	\end{itemize}
+	\item Execution and evaluation – layer responsible for proper handling of function execution, catching crashes, user limits exceeds, coverage monitoring and checking wrong return types. It contains such modules:
+	\begin{itemize}
+		\item \verb|fitness.py| is responsible for measuring how well fitted is each \textit{Individual}, while defining what Crash, Warning, Coverage, and Execution is. Each of this Crash is data class that is used to extract and deduplicate unhandled exceptions, and invalid return types. Warnings are detected by \verb|EmittedWarning| data class, that finds it by searching for \verb|warnings.WarningMessage| during function execution.
+		\item \verb|limits.py| describes the user defined memory and time limits, which are set with the \verb|mem_limit| and \verb|timeout| arguments of the \verb|@fuzz| decorator. The memory limit is applied by the \verb|memory_limit| context manager, which uses the \verb|RLIMIT_AS| resource limit from the \verb|resource| module. The limit is relative, so only the memory allocated by the target function counts towards it, not the memory already used by the interpreter and the fuzzer. When the limit is exceeded, the allocation fails with \verb|MemoryError|, which is reported like any other crash instead of the operating system killing the worker process. The time limit is applied by the \verb|time_limit| context manager, which starts a \verb|SIGALRM| timer with \verb|signal.setitimer|. When the timer expires, a \verb|TargetTimeout| exception is raised inside the running function. The \verb|TargetTimeout| derives from \verb|BaseException| rather than \verb|Exception|, so the target function cannot accidentally catch it. 
+		\item \verb|typecheck.py| is a module responsible for recognizing the statically provided type hints, and whether they can be verified at runtime. File contains few helper functions, that extracts return types, checks types of each item in collections. File also contains \verb|_isinstance| helper function, that extends the built-in \verb|isinstance| function with the numeric tower, so \verb|int| is accepted where \verb|float| is expected, and both \verb|int| and \verb|float| are accepted where \verb|complex| is expected, even though they are not exact instances of these classes\cite{noauthor_pep_nodate}. The return type check is performed during the runtime, so even if statically, return types matches, if the return type does not match, it is reported as a \textit{Crash}.
+	\end{itemize}
+	\item Core loop – this is the \textit{fuzzer.py} file that connects all elements into working fuzzer. It runs in sequence: \textit{generate} $\rightarrow$ \textit{Execute} $\rightarrow$ \textit{Score} $\rightarrow$ \textit{Crossover/Mutate}. It is responsible for removing duplicate crashes and collecting per generation statistics for \verb|FuzzReport|.
+	\item Reporting – this layer builds \verb|Summary| from \verb|report.py| module, it prints live summary of found crashes, and other unexpected behaviors, by using \verb|Console| class instance responsible for easy to understand representation of the fuzzer outputs. The \verb|LogFile| is class responsible for creating a log file containing  more detailed information about all fuzzed functions, adn short summary at the end.
+\end{itemize}
+
+\section{Description of data structures}
+
+\subsubsection{Configuration of a target}
+
+The configuration of the targeted function is saved in the \verb|TargetFunc| data class inside the \verb|registry.py| file. This is how the functions are stored for later use. This wrapper around the functions makes the functions with duplicate names from different modules differentiable from each other. It also stores user specified parameters like seeds, amount of iterations, memory and time limits. This also stores if the return type should be checked during the runtime.
+
+To properly map parameters of a function to the gene classes generating their values \verb|Schema| data type is created. It is done by using signature and type hints of the function. To create \textit{Schema} for the specific function, first the targeted function is unwrapped from the decorator, then parameters are processed in declaration order, \verb|*args| and \verb|**kwargs| are skipped, parameters with supported type hints are mapped to the gene, and parameters without a type hint but with a default value are skipped, so their default value is used. Positional-only parameters, parameters with neither a type hint nor a default value, and parameters whose type has no registered gene raise a \verb|TypeError|.
+
 \begin{figure}
 \centering
 \begin{lstlisting}
-class test : public basic
-{
-    public:
-      test (int a);
-      friend std::ostream operator<<(std::ostream & s, 
-                                     const test & t);
-    protected:
-      int _a;  
-      
-};
+@dataclass(frozen=True)
+class TargetFunc:
+	func: Callable[..., Any]
+	file: str
+	qualname: str
+	iterations: int
+	seeds: tuple[Mapping[str, Any], ...] = ()
+	mem_limit: int | None = None
+	timeout: float | None = None
+	check_return: bool = True
 \end{lstlisting}
-\caption{Pseudocode in \texttt{listings}.}
-\label{fig:pseudocode:listings}
+\caption{The \texttt{TargetFunc} data class.}
+\label{fig:target-func}
 \end{figure}
+
+\begin{figure}
+\centering
+\begin{lstlisting}
+type Schema = dict[str, type[Gene[Any]]]
+
+def schema_of(func: Callable[..., Any]) -> Schema:
+    func = inspect.unwrap(func)
+    hints = typing.get_type_hints(func)
+    schema: Schema = {}
+    for param in inspect.signature(func).parameters.values():
+        if param.kind in (param.VAR_POSITIONAL, param.VAR_KEYWORD):
+            continue
+        if param.kind is param.POSITIONAL_ONLY:
+            raise TypeError(
+                f"{func.__qualname__}: positional-only parameter {param.name!r} is not supported"
+            )
+        tp = hints.get(param.name)
+        if tp is None:
+            if param.default is not param.empty:
+                continue
+            raise TypeError(f"{func.__qualname__}: parameter {param.name!r} needs a type hint or a default value")
+        try:
+            schema[param.name] = Gene.for_type(tp)
+        except KeyError:
+            raise TypeError(f"{func.__qualname__}: no gene registered for type {tp!r} of parameter {param.name!r}; subclass Gene with py_type = {tp!r} to support it") from None
+    return schema
+\end{lstlisting}
+\caption{The \texttt{Schema} type definition and its builder function.}
+\label{fig:target-func}
+\end{figure}
+
+\subsubsection{Evolution inspired data structures}
+
+Data classes described here are important part of the genetic algorithms. They create a structure that can be observed in nature. Most living being, has DNA, which are Genes, Genes creates Genomes, describing Individuals, and Individuals, create whole Populations. This was recreated in a code using \verb|Gene[T]|, \verb|Genome|, \verb|Individual|, \verb|population|, and \verb|EvolutionConfig|. \textit{EvolutionConfig} can be treated as an environment in which all populations live in.
+
+\begin{figure}
+\centering
+\begin{lstlisting}
+@dataclass(frozen=True)
+class Gene[T](ABC):
+    value: T
+    py_type: ClassVar[type]
+    _by_type: ClassVar[dict[type, type[Gene[Any]]]] = {}
+
+    def __init_subclass__(cls, **kwargs: Any) -> None:
+        super().__init_subclass__(**kwargs)
+        if "py_type" in cls.__dict__:
+            Gene._by_type[cls.py_type] = cls
+
+    @classmethod
+    def for_type(cls, tp: type) -> type[Gene[Any]]:
+        return cls._by_type[tp]
+
+    @classmethod
+    @abstractmethod
+    def random(cls, rng: Random) -> Self: ...
+
+    @abstractmethod
+    def mutate(self, rng: Random) -> Self: ...
+
+    def crossover(self, other: Self, rng: Random) -> Self:
+        return self if rng.random() < 0.5 else other
+\end{lstlisting}
+\caption{The \texttt{Gene[T](ABC)} data class.}
+\label{fig:target-func}
+\end{figure}
+
+% \begin{itemize}
+% \item concept of the system
+% \item system architecture
+% \item description of data structures (and data bases)
+% \item components, modules, libraries, resume of important classes (if used)
+% \item resume of important algorithms (if used)
+% \item details of implementation of selected parts
+% \item applied design patterns
+% \item UML diagrams
+% \end{itemize}
+
+% % In detail documentation:
+% % How it works, how to swap, create, modify in source code/user code 
+
+% % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % 
+% % To use the minted package, import the package:                    %
+% % \usepackage{minted}                                               %
+% % and compile with the shell escape                                 %
+% % pdflatex -shell-escape main                                       %
+% % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % 
+
+
+% Use special environments for inline code, eg  \lstinline|int a;| (package \texttt{listings})% or  \mintinline{C++}|int a;| (package \texttt{minted})
+% . Longer parts of code put in the figure environment, eg. code in Fig. \ref{fig:pseudocode:listings}% and Fig. \ref{fig:pseudocode:minted}
+% . Very long listings–move to an appendix.
+
+
+% \clearpage
+% \begin{figure}
+% \centering
+% \begin{lstlisting}
+% class test : public basic
+% {
+%     public:
+%       test (int a);
+%       friend std::ostream operator<<(std::ostream & s, 
+%                                      const test & t);
+%     protected:
+%       int _a;  
+      
+% };
+% \end{lstlisting}
+% \caption{Pseudocode in \texttt{listings}.}
+% \label{fig:pseudocode:listings}
+% \end{figure}
 
 %\begin{figure}
 %\centering
