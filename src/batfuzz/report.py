@@ -219,7 +219,8 @@ class Console:
         """Print the overview of a finished target.
 
         Shows the status, statistics and, for every finding, its message,
-        location, when it was first found and the input that triggered it.
+        location, when it was first found and the input that triggers it,
+        minimized if possible.
 
         Args:
             report: The report of the target.
@@ -251,6 +252,8 @@ class Console:
             f"at {short_path(finding.file)}:{finding.line}, first in generation "
             f"{finding.generation} (execution {finding.execution}), hit {finding.count}x"
         )
+        if finding.original is not None:
+            where += ", input minimized"
         self._print(f"                {self._paint(where, 'dim')}")
         for name, value in finding.arguments.items():
             self._print(f"                {self._paint(name, 'blue')} = {_clip(value)}")
@@ -305,10 +308,13 @@ class LogFile:
     def __init__(self, path: Path) -> None:
         """Open the log file, replacing any previous content.
 
+        Missing parent directories are created.
+
         Args:
             path: Where to write the log.
         """
         self.path = path
+        path.parent.mkdir(parents=True, exist_ok=True)
         self._file = path.open("w", encoding="utf-8")
 
     def __enter__(self) -> Self:
@@ -355,8 +361,9 @@ class LogFile:
     def report(self, report: FuzzReport) -> None:
         """Write the full results of a finished target.
 
-        Includes statistics, every finding with its complete input, and a
-        table with the progress of every generation.
+        Includes statistics, every finding with its complete input (and the
+        original input when it was minimized), and a table with the progress
+        of every generation.
 
         Args:
             report: The report of the target.
@@ -373,6 +380,8 @@ class LogFile:
             self._write(f"time limit:   {report.timeout:g}s")
         if report.returns is not None:
             self._write(f"return type:  {report.returns}")
+        if report.minimize_runs:
+            self._write(f"minimization: {_plural(report.minimize_runs, 'execution')}")
         self._write(
             f"findings: {_plural(len(report.crashes), 'crash')}, "
             f"{_plural(len(report.timeouts), 'timeout')}, "
@@ -385,9 +394,13 @@ class LogFile:
             self._write(f"  location:   {finding.file}:{finding.line}")
             self._write(f"  first seen: generation {finding.generation}, execution {finding.execution}")
             self._write(f"  hits:       {finding.count}")
-            self._write("  input:")
+            self._write("  input (minimized):" if finding.original is not None else "  input:")
             for name, value in finding.arguments.items():
                 self._write(f"    {name} = {value}")
+            if finding.original is not None:
+                self._write("  original input:")
+                for name, value in finding.original.items():
+                    self._write(f"    {name} = {value}")
         self._write()
         self._write("  progress:")
         self._write(f"  {'gen':>5} {'execs':>7} {'coverage':>9} {'best':>9} {'findings':>9}")

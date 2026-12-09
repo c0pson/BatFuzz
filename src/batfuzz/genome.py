@@ -20,44 +20,64 @@ type Schema = dict[str, type[Gene[Any]]]
 """Mapping of parameter names to the gene classes generating their values."""
 
 
-def schema_of(func: Callable[..., Any]) -> Schema:
+def schema_of(func: Callable[..., Any], types: tuple[type, ...] | None = None) -> Schema:
     """Build the schema of a function from its signature and type hints.
 
     Decorator wrappers are unwrapped first. Parameters are processed in
-    declaration order: ``*args`` and ``**kwargs`` are skipped, parameters
-    without a type hint but with a default value are skipped (the default
-    is used), and every other parameter is mapped to the gene registered
-    for its type hint.
+    declaration order and ``*args`` and ``**kwargs`` are always skipped.
+
+    Without ``types``, parameters without a type hint but with a default
+    value are skipped (the default is used), and every other parameter is
+    mapped to the gene registered for its type hint.
+
+    With ``types``, the type hints are ignored: the types are assigned to
+    the remaining parameters one by one, in declaration order, so every
+    parameter is fuzzed, including untyped ones and ones with a default.
 
     Args:
         func: The function to fuzz.
+        types: Explicit types of the parameters, overriding the type hints,
+            or ``None`` to use the type hints.
 
     Returns:
         Schema: Parameter names mapped to gene classes, in declaration order.
 
     Raises:
         TypeError: If a parameter is positional-only, has neither a type
-            hint nor a default value, or its type hint has no registered gene.
+            hint nor a default value, its type has no registered gene, or
+            ``types`` does not give exactly one type per parameter.
     """
     func = inspect.unwrap(func)
-    hints = typing.get_type_hints(func)
-    schema: Schema = {}
-    for param in inspect.signature(func).parameters.values():
-        if param.kind in (param.VAR_POSITIONAL, param.VAR_KEYWORD):
-            continue
+    params = [
+        p for p in inspect.signature(func).parameters.values()
+        if p.kind not in (p.VAR_POSITIONAL, p.VAR_KEYWORD)
+    ]
+    for param in params:
         if param.kind is param.POSITIONAL_ONLY:
             raise TypeError(
                 f"{func.__qualname__}: positional-only parameter {param.name!r} is not supported"
             )
-        tp = hints.get(param.name)
-        if tp is None:
-            if param.default is not param.empty:
-                continue
-            raise TypeError(f"{func.__qualname__}: parameter {param.name!r} needs a type hint or a default value")
+    if types is not None:
+        if len(types) != len(params):
+            names = ", ".join(p.name for p in params) or "none"
+            raise TypeError(f"{func.__qualname__}: types gives {len(types)} type(s), but the function has {len(params)} parameter(s) to fuzz ({names})")
+        chosen: dict[str, Any] = {p.name: tp for p, tp in zip(params, types)}
+    else:
+        hints = typing.get_type_hints(func)
+        chosen = {}
+        for param in params:
+            tp = hints.get(param.name)
+            if tp is None:
+                if param.default is not param.empty:
+                    continue
+                raise TypeError(f"{func.__qualname__}: parameter {param.name!r} needs a type hint or a default value")
+            chosen[param.name] = tp
+    schema: Schema = {}
+    for name, tp in chosen.items():
         try:
-            schema[param.name] = Gene.for_type(tp)
-        except KeyError:
-            raise TypeError(f"{func.__qualname__}: no gene registered for type {tp!r} of parameter {param.name!r}; subclass Gene with py_type = {tp!r} to support it") from None
+            schema[name] = Gene.for_type(tp)
+        except (KeyError, TypeError):
+            raise TypeError(f"{func.__qualname__}: no gene registered for type {tp!r} of parameter {name!r}; subclass Gene with py_type = {tp!r} to support it") from None
     return schema
 
 
@@ -135,6 +155,18 @@ class Genome:
             name: gene.mutate(rng) if name in chosen else gene
             for name, gene in self.genes.items()
         })
+
+    def replace(self, name: str, gene: Gene[Any]) -> Self:
+        """Create a copy of the genome with one gene replaced.
+
+        Args:
+            name: The parameter whose gene is replaced.
+            gene: The new gene of the parameter.
+
+        Returns:
+            Self: A new genome, identical except for ``name``.
+        """
+        return type(self)({**self.genes, name: gene})
 
     def arguments(self) -> dict[str, Any]:
         """Return the keyword arguments for a call of the target function.

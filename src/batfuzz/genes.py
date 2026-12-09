@@ -5,7 +5,9 @@ to a fuzzed function. A gene knows how to create a random value of its
 type and how to mutate an existing value into a nearby one. Mutations
 are biased towards values that commonly trigger bugs, such as integer
 overflow boundaries, ``nan``/``inf`` floats, control or unusual unicode
-characters, and malformed byte sequences.
+characters, and malformed byte sequences. A gene can also propose simpler
+versions of its value, which are used to minimize inputs that triggered a
+finding.
 
 Concrete genes register themselves for their ``py_type``, so the gene
 for a type hint can be found with ``Gene.for_type(int)``. Users can add
@@ -13,13 +15,13 @@ support for their own data types by subclassing ``Gene`` and setting
 ``py_type``.
 """
 
-from abc import ABC, abstractmethod
-from collections.abc import Callable
-from dataclasses import dataclass
+from collections.abc import Callable, Iterator
 from typing import Any, ClassVar, Self
-import math
+from abc import ABC, abstractmethod
+from dataclasses import dataclass
 from random import Random
 import struct
+import math
 import sys
 
 MAX_LEN = 4096
@@ -114,6 +116,22 @@ class Gene[T](ABC):
             Self: The gene inherited by the child.
         """
         return self if rng.random() < 0.5 else other
+
+    def shrink(self) -> Iterator[Self]:
+        """Propose simpler versions of this gene, used to minimize inputs.
+
+        Every proposed gene must hold a value that is simpler than the
+        current one (for example closer to zero or shorter), so that
+        repeatedly accepting proposals ends with the simplest value that
+        still triggers the finding. The most aggressive simplifications
+        should come first. The default implementation proposes nothing,
+        which keeps the value unchanged, so custom genes do not have to
+        override it.
+
+        Returns:
+            Iterator[Self]: Simpler genes, most aggressive first.
+        """
+        return iter(())
 
 
 _INT_EDGES: tuple[int, ...] = (
@@ -211,6 +229,98 @@ def _random_byte(rng: Random) -> int:
     if rng.random() < 0.3:
         return rng.choice(_INTERESTING_BYTES)
     return rng.randrange(256)
+
+
+def _shrink_int(value: int) -> Iterator[int]:
+    """Propose integers closer to zero than ``value``.
+
+    Proposes ``0``, then the absolute value of a negative number, then
+    values moved towards zero by half the distance, a quarter of it and so
+    on down to one. Together with greedy acceptance this behaves like a
+    binary search for the smallest value that still triggers a finding.
+
+    Args:
+        value: The integer to simplify.
+
+    Yields:
+        int: Simpler integers, most aggressive first.
+    """
+    if value == 0:
+        return
+    yield 0
+    if value < 0:
+        yield -value
+    sign = 1 if value > 0 else -1
+    step = abs(value) // 2
+    while step:
+        yield value - sign * step
+        step //= 2
+
+
+def _shrink_float(value: float) -> Iterator[float]:
+    """Propose floats simpler than ``value``.
+
+    Proposes ``0.0``, then the absolute value of a negative number, then the
+    value without its fractional part, then the value rounded to fewer
+    decimal places. Integral values that are exactly representable are
+    moved towards zero like integers in ``_shrink_int``. ``-0.0`` is
+    simplified to ``0.0``; ``nan`` and the infinities only to ``0.0``.
+
+    Args:
+        value: The float to simplify.
+
+    Yields:
+        float: Simpler floats, most aggressive first.
+    """
+    if value == 0.0:
+        if math.copysign(1.0, value) < 0:
+            yield 0.0
+        return
+    yield 0.0
+    if not math.isfinite(value):
+        return
+    if value < 0:
+        yield -value
+    whole = math.trunc(value)
+    if whole != value:
+        yield float(whole)
+        for digits in range(1, 16):
+            rounded = round(value, digits)
+            if rounded != value:
+                yield rounded
+    elif abs(whole) <= 2**53:
+        for smaller in _shrink_int(whole):
+            if smaller not in (0, -whole):
+                yield float(smaller)
+
+
+def _shrink_seq[S: (str, bytes, bytearray)](value: S, simplest: S) -> Iterator[S]:
+    """Propose shorter or simpler versions of a sequence.
+
+    Proposes the empty sequence, then the sequence with one chunk removed,
+    starting with halves and halving the chunk size down to single items.
+    Finally every item that differs from ``simplest`` is replaced by it.
+    The type of ``value`` is preserved.
+
+    Args:
+        value: The string, bytes or byte array to simplify.
+        simplest: A single item considered the simplest one, such as ``"a"``.
+
+    Yields:
+        S: Simpler sequences, most aggressive first.
+    """
+    size = len(value)
+    if not size:
+        return
+    yield value[:0]
+    chunk = size // 2
+    while chunk:
+        for start in range(0, size, chunk):
+            yield value[:start] + value[start + chunk:]
+        chunk //= 2
+    for index in range(size):
+        if value[index:index + 1] != simplest:
+            yield value[:index] + simplest + value[index + 1:]
 
 
 def _mutate_seq[E](items: list[E], rng: Random, new_item: Callable[[], E]) -> list[E]:
@@ -386,6 +496,14 @@ class IntGene(Gene[int]):
             v = rng.choice(_INT_EDGES)
         return type(self)(v)
 
+    def shrink(self) -> Iterator[Self]:
+        """Propose integers closer to zero, see ``_shrink_int``.
+
+        Returns:
+            Iterator[Self]: Genes with simpler integers.
+        """
+        return (type(self)(v) for v in _shrink_int(self.value))
+
 
 @dataclass(frozen=True)
 class FloatGene(Gene[float]):
@@ -448,6 +566,14 @@ class FloatGene(Gene[float]):
             case _:
                 v = float(math.trunc(v)) if math.isfinite(v) else rng.choice(_FLOAT_EDGES)
         return type(self)(v)
+
+    def shrink(self) -> Iterator[Self]:
+        """Propose simpler floats, see ``_shrink_float``.
+
+        Returns:
+            Iterator[Self]: Genes with simpler floats.
+        """
+        return (type(self)(v) for v in _shrink_float(self.value))
 
 
 @dataclass(frozen=True)
@@ -512,6 +638,25 @@ class ComplexGene(Gene[complex]):
                     im = 0.0
         return type(self)(complex(re, im))
 
+    def shrink(self) -> Iterator[Self]:
+        """Propose simpler complex numbers.
+
+        Proposes ``0j``, then each part alone with the other one set to
+        zero, then the real and the imaginary part simplified separately
+        with ``_shrink_float``.
+
+        Returns:
+            Iterator[Self]: Genes with simpler complex numbers.
+        """
+        re, im = self.value.real, self.value.imag
+        candidates: list[Iterator[complex]] = [
+            iter([0j] if self.value != 0 else []),
+            iter([complex(re, 0.0), complex(0.0, im)] if re and im else []),
+            (complex(r, im) for r in _shrink_float(re)),
+            (complex(re, i) for i in _shrink_float(im)),
+        ]
+        return (type(self)(v) for part in candidates for v in part)
+
 
 @dataclass(frozen=True)
 class BoolGene(Gene[bool]):
@@ -543,6 +688,15 @@ class BoolGene(Gene[bool]):
             Self: A new gene with the negated value.
         """
         return type(self)(not self.value)
+
+    def shrink(self) -> Iterator[Self]:
+        """Propose ``False`` in place of ``True``.
+
+        Returns:
+            Iterator[Self]: A gene with ``False``, or nothing if the value
+            already is ``False``.
+        """
+        return iter([type(self)(False)] if self.value else [])
 
 
 @dataclass(frozen=True)
@@ -629,6 +783,14 @@ class StrGene(Gene[str]):
         """
         return type(self)(_splice(self.value, other.value, rng))
 
+    def shrink(self) -> Iterator[Self]:
+        """Propose shorter strings or ones with more ``"a"`` characters, see ``_shrink_seq``.
+
+        Returns:
+            Iterator[Self]: Genes with simpler strings.
+        """
+        return (type(self)(v) for v in _shrink_seq(self.value, "a"))
+
 
 @dataclass(frozen=True)
 class BytesGene(Gene[bytes]):
@@ -673,6 +835,14 @@ class BytesGene(Gene[bytes]):
             other ones.
         """
         return type(self)(_splice(self.value, other.value, rng))
+
+    def shrink(self) -> Iterator[Self]:
+        """Propose shorter bytes or ones with more zero bytes, see ``_shrink_seq``.
+
+        Returns:
+            Iterator[Self]: Genes with simpler bytes.
+        """
+        return (type(self)(v) for v in _shrink_seq(self.value, b"\x00"))
 
 
 @dataclass(frozen=True)
@@ -722,3 +892,11 @@ class ByteArrayGene(Gene[bytearray]):
             array and a suffix of the other one.
         """
         return type(self)(_splice(self.value, other.value, rng))
+
+    def shrink(self) -> Iterator[Self]:
+        """Propose shorter byte arrays or ones with more zero bytes, see ``_shrink_seq``.
+
+        Returns:
+            Iterator[Self]: Genes with simpler byte arrays.
+        """
+        return (type(self)(v) for v in _shrink_seq(self.value, bytearray(1)))

@@ -61,6 +61,8 @@ def main() -> int:
         help="do not write a log file",
     )
     args = parser.parse_args()
+    if args.workers is not None and args.workers < 1:
+        parser.error("--workers must be at least 1")
     return run_all(
         args.paths,
         workers=args.workers,

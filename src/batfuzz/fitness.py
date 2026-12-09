@@ -411,9 +411,11 @@ def execute(func: Callable[..., Any], arguments: Mapping[str, Any], tracer: Cove
     """Call the target function once and record what happened.
 
     The call is measured by ``tracer`` and interrupted after ``timeout``
-    seconds. Any ``Exception`` raised by the target and an exceeded time
-    limit are caught and described as a ``Crash``; ``KeyboardInterrupt``,
-    ``SystemExit`` and other ``BaseException`` subclasses propagate. If the
+    seconds. Every exception raised by the target, including ``SystemExit``
+    from ``sys.exit`` and other ``BaseException`` subclasses, and an
+    exceeded time limit are caught and described as a ``Crash``, so a
+    target cannot end the fuzzing session. Only ``KeyboardInterrupt``
+    propagates, so the user can still stop the fuzzer. If the
     call returns normally and ``returns`` is given, the return value is
     checked with ``matches`` and an invalid one is described as a ``Crash``
     of kind ``"return"``. The check is not included in the duration. All
@@ -440,7 +442,9 @@ def execute(func: Callable[..., Any], arguments: Mapping[str, Any], tracer: Cove
             try:
                 with time_limit(timeout):
                     result = func(**arguments)
-            except (Exception, TargetTimeout) as exc:
+            except KeyboardInterrupt:
+                raise
+            except BaseException as exc:
                 crash = Crash.from_exception(exc)
         duration = time.perf_counter() - start
         if crash is None and returns is not None and not _safe_matches(result, returns):

@@ -26,6 +26,10 @@ class TargetFunc:
             for no limit.
         check_return: Whether return values are checked against the return
             type hint.
+        types: Explicit types of the fuzzed parameters in declaration order,
+            overriding the type hints, or ``None`` to use the type hints.
+        minimize: Maximum number of executions spent minimizing the input
+            of each finding, ``0`` disables minimization.
     """
     func: Callable[..., Any]
     file: str
@@ -35,6 +39,8 @@ class TargetFunc:
     mem_limit: int | None = None
     timeout: float | None = None
     check_return: bool = True
+    types: tuple[type, ...] | None = None
+    minimize: int = 1000
 
 
 _registry: dict[tuple[str, str], TargetFunc] = {}
@@ -45,20 +51,28 @@ def fuzz[**P, R](func: Callable[P, R], /) -> Callable[P, R]: ...
 
 
 @overload
-def fuzz[**P, R](*, iterations: int = 1000, seeds: Iterable[Mapping[str, Any]] = (), mem_limit: int | str | None = None, timeout: float | None = None, check_return: bool = True) -> Callable[[Callable[P, R]], Callable[P, R]]: ...
+def fuzz[**P, R](*, types: Iterable[type] | None = None, iterations: int = 1000, seeds: Iterable[Mapping[str, Any]] = (), mem_limit: int | str | None = None, timeout: float | None = None, check_return: bool = True, minimize: int = 1000) -> Callable[[Callable[P, R]], Callable[P, R]]: ...
 
 
-def fuzz[**P, R](func: Callable[P, R] | None = None, *, iterations: int = 1000, seeds: Iterable[Mapping[str, Any]] = (), mem_limit: int | str | None = None, timeout: float | None = None, check_return: bool = True) -> Callable[P, R] | Callable[[Callable[P, R]], Callable[P, R]]:
+def fuzz[**P, R](func: Callable[P, R] | None = None, *, types: Iterable[type] | None = None, iterations: int = 1000, seeds: Iterable[Mapping[str, Any]] = (), mem_limit: int | str | None = None, timeout: float | None = None, check_return: bool = True, minimize: int = 1000) -> Callable[P, R] | Callable[[Callable[P, R]], Callable[P, R]]:
     """Register a function as a fuzzing target.
 
-    Can be used as ``@fuzz`` or ``@fuzz(iterations=..., seeds=...,
-    mem_limit=..., timeout=..., check_return=...)``. The function is registered under its
+    Can be used as ``@fuzz`` or ``@fuzz(types=..., iterations=...,
+    seeds=..., mem_limit=..., timeout=..., check_return=...,
+    minimize=...)``. The function is registered under its
     resolved file path and qualified name, so registering the same function
     twice replaces the earlier entry. Both forms are typed with overloads, so type checkers
     keep the exact signature of the decorated function.
 
     Args:
         func: The function to register, when used without decorator arguments.
+        types: Explicit types of the fuzzed parameters, one per parameter in
+            declaration order (``*args`` and ``**kwargs`` excluded), for
+            example ``(int, str)``. They override the type hints, so untyped
+            functions can be fuzzed too, and parameters with a default value
+            are fuzzed as well. ``None`` (the default) uses the type hints.
+            A count not matching the parameters is reported when the target
+            is fuzzed. The return type is still taken from the type hint.
         iterations: The number of times the function is executed. Defaults
             to 1000.
         seeds: Initial inputs placed in the first generation, each mapping
@@ -75,6 +89,10 @@ def fuzz[**P, R](func: Callable[P, R] | None = None, *, iterations: int = 1000, 
             function's return type hint. A value that does not match is
             reported as an invalid return finding. Functions without a return
             type hint are never checked. Defaults to ``True``.
+        minimize: Maximum number of executions spent on minimizing the
+            input of each finding (except timeouts) after fuzzing, so the
+            report shows a simpler input that still triggers the same
+            finding. ``0`` disables minimization. Defaults to 1000.
 
     Returns:
         Callable[P, R] | Callable[[Callable[P, R]], Callable[P, R]]: The
@@ -82,13 +100,23 @@ def fuzz[**P, R](func: Callable[P, R] | None = None, *, iterations: int = 1000, 
         producing it when called with arguments.
 
     Raises:
-        TypeError: If ``mem_limit`` or ``timeout`` has an unsupported type.
-        ValueError: If ``mem_limit`` cannot be parsed, or ``mem_limit`` or
-            ``timeout`` is not positive.
+        TypeError: If ``types`` contains something that is not a class,
+            ``mem_limit`` or ``timeout`` has an unsupported type, or
+            ``minimize`` is not an integer.
+        ValueError: If ``mem_limit`` cannot be parsed, ``mem_limit`` or
+            ``timeout`` is not positive, or ``minimize`` is negative.
     """
     seeds = tuple(seeds)
+    explicit = None if types is None else (types,) if isinstance(types, type) else tuple(types)
+    for tp in explicit or ():
+        if not isinstance(tp, type):
+            raise TypeError(f"types must contain classes, got {tp!r}")
     limit = None if mem_limit is None else parse_size(mem_limit)
     seconds = check_timeout(timeout)
+    if isinstance(minimize, bool) or not isinstance(minimize, int):
+        raise TypeError(f"minimize must be a number of executions, got {type(minimize).__name__}")
+    if minimize < 0:
+        raise ValueError(f"minimize must not be negative, got {minimize!r}")
 
     def decorator(f: Callable[P, R]) -> Callable[P, R]:
         """Record the function and return a metadata-preserving wrapper.
@@ -101,7 +129,7 @@ def fuzz[**P, R](func: Callable[P, R] | None = None, *, iterations: int = 1000, 
             signature.
         """
         file = str(Path(inspect.getfile(f)).resolve())
-        _registry[(file, f.__qualname__)] = TargetFunc(f, file, f.__qualname__, iterations, seeds, limit, seconds, check_return)
+        _registry[(file, f.__qualname__)] = TargetFunc(f, file, f.__qualname__, iterations, seeds, limit, seconds, check_return, explicit, minimize)
 
         @functools.wraps(f)
         def wrapper(*args: P.args, **kwargs: P.kwargs) -> R:
