@@ -266,8 +266,12 @@ as the built-in `str` and `bytes` genes do.
    `@fuzz` decorator adds its function to a registry, keyed by file path and
    qualified name.
 2. **Isolation.** Every target is fuzzed in its own worker process started
-   with `spawn` through a `ProcessPoolExecutor`, so targets run in parallel
-   and cannot affect each other.
+   with `spawn` through a separate single-worker `ProcessPoolExecutor`, so
+   targets run in parallel and cannot affect each other: a target that kills
+   its process (for example with a segmentation fault) is reported as `DIED`
+   and all other targets are still fuzzed. Exceptions raised by the target,
+   including `SystemExit` from `sys.exit`, are reported as crashes and
+   fuzzing continues.
 3. **Genetic algorithm.** The type hints of the target are turned into a
    genome with one gene per parameter. The first generation of 64 genomes
    contains the seeds and random inputs. Every genome is executed once and
@@ -287,12 +291,7 @@ as the built-in `str` and `bytes` genes do.
 
 BatFuzz is in an early stage of development. Planned features:
 
-- Explicit argument types in the decorator, for functions without type hints.
-- Minimization of crashing inputs that preserves the crash.
 - Isolation of every single call of the target.
-
-Currently, when a worker process dies, the remaining unfinished targets of
-the run are reported as `DIED` as well.
 
 ## About
 

@@ -46,3 +46,11 @@ include = [
     "LICENSE",
     "pyproject.toml",
 ]
+
+[project.optional-dependencies]
+test = ["pytest>=8"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["tests"]
+addopts = "-ra"
