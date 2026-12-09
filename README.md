@@ -195,6 +195,38 @@ online shop with deliberate bugs to try BatFuzz on.
 | `str`       | ASCII, control characters, Unicode from all planes, known troublesome strings    |
 | `bytes`     | Random bytes, invalid UTF-8, byte order marks                                     |
 | `bytearray` | The same as `bytes`, as a fresh copy for every call                               |
+| `None`      | `None`, mainly as part of `X \| None`                                            |
+| `A \| B`    | Values of every member type, see [Unions](#unions)                               |
+
+### Unions
+
+A parameter annotated with a union, such as `int | str`, `bytes | None`
+(`Optional[bytes]`) or a `type` alias like `type Key = int | str`, is fuzzed
+with values of all its member types in the same run. The same works for the
+`types` option, for example `@fuzz(types=(int | str, bytes))`.
+
+```python
+@fuzz
+def lookup(key: int | str, default: bytes | None) -> bytes:
+    ...
+```
+
+The chosen member type is part of every input and evolves with it, like the
+value itself:
+
+- A new input picks a member type at random, so one generation already
+  contains values of every type.
+- A mutation changes the value within its type, or with 10% probability
+  replaces it by a random value of another member type.
+- Crossover of two values of the same type combines them (strings are still
+  spliced), otherwise the child inherits one of them.
+- Minimization simplifies the value but never changes its type, so a bug
+  that only strings trigger stays reproduced.
+
+Because inputs of different types compete in the same population, selection
+favours the types that reach new code, and nothing is executed once per type,
+so unions with several parameters cost no extra executions. Seeds may use
+any member type. Every member needs a gene, built-in or custom.
 
 ### Return type check
 
@@ -302,13 +334,13 @@ BatFuzz is developed as the final project of the engineering thesis
 
 | Date       | Update                                                                                  |
 |------------|-----------------------------------------------------------------------------------------|
-| 28.10.2026 | Created first (2$^{nd}$) chapter of the thesis - state of the art                       |
-| 04.11.2026 | Created Second (3$^{rd}$) chapter of the thesis - Requirements and tools (TODO: finish) |
+| 28.10.2026 | Created first 2nd chapter of the thesis - state of the art                              |
+| 04.11.2026 | Created Second 3rd chapter of the thesis - Requirements and tools                       |
 | 10.11.2026 | Created Python project skeleton                                                         |
 | 19.11.2026 | Created Genes and Genomes                                                               |
 | 21.11.2026 | Implemented population with crossover and fitness functions                             |
 | 03.12.2026 | Tests and CI                                                                            |
-| 09.12.2026 | Added input minimization                                                                |
+| 09.12.2026 | Added input minimization with custom type support                                       |
 
 ## License
 
