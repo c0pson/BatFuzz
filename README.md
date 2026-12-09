@@ -307,6 +307,8 @@ BatFuzz is developed as the final project of the engineering thesis
 | 10.11.2026 | Created Python project skeleton                                                         |
 | 19.11.2026 | Created Genes and Genomes                                                               |
 | 21.11.2026 | Implemented population with crossover and fitness functions                             |
+| 03.12.2026 | Tests and CI                                                                            |
+| 09.12.2026 | Added input minimization                                                                |
 
 ## License
 
