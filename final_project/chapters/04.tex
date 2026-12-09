@@ -120,11 +120,23 @@ While adding the decorator, user has an option to override some default values:
 \begin{itemize}
     \item \verb|types| – tuple of types, one for each argument of the function, in the same order as they are declared. These types override the type hints, so they can be used with the untyped functions, or when user wants to fuzz the function with different type from the one in the type hint. Arguments with default values are also fuzzed, when this option is used. Type hint of the return value is still used for the \verb|check_return|.
     \item \verb|iterations| – the number of times the target function is executed. By default, it is set to 1000.
-    \item \verb|seeds| – argument that can be passed as an input placed in the first generation.
+    \item \verb|seeds| – inputs placed in the first generation. Each seed is a dictionary that maps the names of the parameters to their values, as shown in Figure~\ref{fig:usage-example-seeds}. Seeds are useful when random values are unlikely to pass the first checks of the function, for example the magic bytes at the beginning of a packet.
     \item \verb|mem_limit| – parameter that sets the memory limit per worker. This can be passed as the bytes or as a string, like \verb|64M| or \verb|1G|.
     \item \verb|timeout| – is the maximum execution time of a single call in seconds. When target exceeds this limit, it gets interrupted and reported as a timeout finding. This feature is only supported on Linux and other POSIX operating systems.
     \item \verb|check_return| – this is a boolean flag that sets whether the tagged function should be checked against return type during runtime. If function has no provided return type as a type hint, it is set to False.
+    \item \verb|minimize| – the maximum number of executions spent on minimizing the input of each finding after fuzzing. The minimized input is simpler than the one that was originally found, but it still triggers the same finding. Timeouts are not minimized. Setting it to \verb|0| disables the minimization. By default, it is set to 1000.
 \end{itemize}
+
+\begin{figure}[H]
+\centering
+\begin{lstlisting}[style=python]
+@fuzz(seeds=[{"data": b"BF\x01\x05hello"}])
+def decode_packet(data: bytes) -> dict[str, object]:
+    ...
+\end{lstlisting}
+\caption{Providing a seed input with the \texttt{seeds} argument.}
+\label{fig:usage-example-seeds}
+\end{figure}
 
 Only the number of iterations can be overridden from the command line, with the \verb|-n| argument, which then applies to all targets. This is described in Section~\ref{sec:running-from-cli}.
 
@@ -235,68 +247,79 @@ There are two outcomes after running the fuzzing library. First one is an immedi
 \begin{figure}[H]
 \centering
 \begin{lstlisting}[style=shell]
-$ python -m batfuzz ../examples/ --log ../examples/logs/example.log
+$ batfuzz . -s 42
 BatFuzz - 12 targets, workers: auto
-log: ../examples/logs/example.log
+log: batfuzz.log
 
-[WARN ] /home/c0pson/Documents/Studies/Inżynierka/examples/buggy_target.py::legacy_tax  1000 execs, 16 gens, coverage 6, 0.05s
-warning DeprecationWarning: legacy tax tables are deprecated
-at /home/c0pson/Documents/Studies/Inżynierka/examples/buggy_target.py:180, first in generation 0 (execution 9), hit 512x
-amount = -4.2964368012490704e-268
-legacy = True
-[FAIL ] /home/c0pson/Documents/Studies/Inżynierka/examples/buggy_target.py::seat_label  1000 execs, 16 gens, coverage 10, 0.06s
-crash   IndexError: string index out of range
-at /home/c0pson/Documents/Studies/Inżynierka/examples/buggy_target.py:106, first in generation 3 (execution 228), hit 24x
-row = 139150624639
-seat = 'Ꮞ'
-[FAIL ] /home/c0pson/Documents/Studies/Inżynierka/examples/buggy_target.py::items_per_box  1000 execs, 16 gens, coverage 5, 0.05s
-return  InvalidReturnType: expected int, got float (-4.8)
-at /home/c0pson/Documents/Studies/Inżynierka/examples/buggy_target.py:232, first in generation 0 (execution 2), hit 560x
-items = -96
-boxes = 20
-[FAIL ] /home/c0pson/Documents/Studies/Inżynierka/examples/buggy_target.py::decode_packet  1000 execs, 16 gens, coverage 14, 0.0
+[FAIL ] buggy_target.py::seat_label  1000 execs, 16 gens, coverage 10, 0.06s
+        crash   IndexError: string index out of range
+                at buggy_target.py:106, first in generation 0 (execution 51), hit 33x, input minimized
+                row = 0
+                seat = 'H'
+[FAIL ] buggy_target.py::items_per_box  1000 execs, 16 gens, coverage 5, 0.06s
+        return  InvalidReturnType: expected int, got float (0.0)
+                at buggy_target.py:232, first in generation 0 (execution 1), hit 568x, input minimized
+                items = 0
+                boxes = 1
+[WARN ] buggy_target.py::legacy_tax  1000 execs, 16 gens, coverage 6, 0.05s
+        warning DeprecationWarning: legacy tax tables are deprecated
+                at buggy_target.py:180, first in generation 0 (execution 1), hit 496x, input minimized
+                amount = 0.0
+                legacy = True
 ...
+[FAIL ] buggy_target.py::days_until_restocked  300 execs, 5 gens, coverage 11, 1.94s, timeout 0.05s
+        timeout Timeout: execution exceeded the time limit of 0.05 s
+                at buggy_target.py:227, first in generation 0 (execution 14), hit 38x
+                stock = -11492469158570631771467323045292371792
+                delivery = 98
+
 Summary: 12 targets, 23300 executions, 10 crashes, 1 timeout, 1 invalid return, 2 warnings
-Full details written to ../examples/logs/example.log
+Full details written to batfuzz.log
 \end{lstlisting}
 \caption{Console output of \textit{BatFuzz} run on the example application.}
 \label{fig:working-scenario-output}
 \end{figure}
 
-Second outcome is the log file. It contains detailed information about all targets, with specific information about each crash, timeout, exceeded memory limit, and wrong return type. Part of the log file is represented in Figure~\ref{fig:working-scenario-log-file}.
+Each finding is shown with the input that triggers it. When the input was minimized, the location line ends with \verb|input minimized|, and the printed values are the simplified ones. In Figure~\ref{fig:working-scenario-output}, the \verb|seat_label| function crashes for \verb|row = 0| and \verb|seat = 'H'|, which shows the cause of the crash more clearly than the large random number found during fuzzing. The input of the timeout in \verb|days_until_restocked| is not minimized, because every attempt would have to wait for the whole time limit.
+
+Second outcome is the log file. It contains detailed information about all targets, with specific information about each crash, timeout, exceeded memory limit, and wrong return type. For minimized findings, the log file contains both the minimized input and the original input found during fuzzing, together with the number of executions spent on the minimization. Part of the log file is represented in Figure~\ref{fig:working-scenario-log-file}.
 
 \begin{figure}[H]
 \centering
 \begin{lstlisting}[style=shell]
-==== BatFuzz run 2026-12-02 11:04:24 ====
-paths:      ../examples/
+==== BatFuzz run 2026-12-09 17:49:37 ====
+paths:      .
 workers:    auto
 iterations: per target
-seed:       random
+seed:       42
 
-...
+---- buggy_target.py::seat_label ----
+status: FAIL  executions: 1000  generations: 16  coverage: 10  duration: 0.059s
+return type:  str
+minimization: 5 executions
+findings: 1 crash, 0 timeouts, 0 invalid returns, 0 warnings
 
----- /home/c0pson/Documents/Studies/Inżynierka/examples/buggy_target.py::days_until_restocked ----
-status: FAIL  executions: 300  generations: 5  coverage: 11  duration: 1.332s
-time limit:   0.05s
-return type:  int
-findings: 0 crashes, 1 timeout, 0 invalid returns, 0 warnings
-
-[timeout 1] Timeout: execution exceeded the time limit of 0.05 s
-  location:   /home/c0pson/Documents/Studies/Inżynierka/examples/buggy_target.py:227
-  first seen: generation 0, execution 6
-  hits:       26
-  input:
-    stock = -66
-    delivery = 0
+[crash 1] IndexError: string index out of range
+  location:   examples/buggy_target.py:106
+  first seen: generation 0, execution 51
+  hits:       33
+  input (minimized):
+    row = 0
+    seat = 'H'
+  original input:
+    row = -4050572083672631979
+    seat = 'H'
 
   progress:
     gen   execs  coverage      best  findings
-      0      64        11     100.0         1
-      1     128        11       0.0         1
-      2     192        11       0.0         1
-      3     256        11       0.0         1
-      4     300        11       0.0         1
+      0      64         9     102.0         1
+      1     128         9       0.0         1
+      2     192         9       0.0         1
+      3     256        10       1.0         1
+    ...
+     15    1000        10       0.0         1
+
+...
 
 ==== Summary ====
 targets:    12
@@ -310,62 +333,3 @@ errors:     0
 \caption{Fragment of the log file written by \textit{BatFuzz} for the example application.}
 \label{fig:working-scenario-log-file}
 \end{figure}
-
-% \begin{itemize}
-% \item hardware and software requirements
-% \item installation procedure
-% \item activation procedure % I don't think I need this
-% \item types of users
-% \item user manual
-% \item system administration % No administration
-% \item security issues % 
-% \item example of usage
-% \item working scenarios (with screenshots or output files)
-% \end{itemize}
-
-%%%%%%%%%%%%%%%%%%%%%
-% FIGURE FROM FILE
-%
-%\begin{figure}
-%\centering
-%\includegraphics[width=0.5\textwidth]{./graf/politechnika_sl_logo_bw_pion_en.pdf}
-%\caption{Caption of a figure is always below the figure.}
-%\label{fig:label}
-%\end{figure}
-%Fig. \ref{fig:label} presents …
-%%%%%%%%%%%%%%%%%%%%%
-%
-%%%%%%%%%%%%%%%%%%%%
-%% SUBFIGURES
-%
-%\begin{figure}
-%\centering
-%\begin{subfigure}{0.4\textwidth}
-%    \includegraphics[width=\textwidth]{./graf/politechnika_sl_logo_bw_pion_en.pdf}
-%    \caption{Upper left figure.}
-%    \label{fig:upper-left}
-%\end{subfigure}
-%\hfill
-%\begin{subfigure}{0.4\textwidth}
-%    \includegraphics[width=\textwidth]{./graf/politechnika_sl_logo_bw_pion_en.pdf}
-%    \caption{Upper right figure.}
-%    \label{fig:upper-right}
-%\end{subfigure}
-%
-%\begin{subfigure}{0.4\textwidth}
-%    \includegraphics[width=\textwidth]{./graf/politechnika_sl_logo_bw_pion_en.pdf}
-%    \caption{Lower left figure.}
-%    \label{fig:lower-left}
-%\end{subfigure}
-%\hfill
-%\begin{subfigure}{0.4\textwidth}
-%    \includegraphics[width=\textwidth]{./graf/politechnika_sl_logo_bw_pion_en.pdf}
-%    \caption{Lower right figure.}
-%    \label{fig:lower-right}
-%\end{subfigure}
-%        
-%\caption{Common caption for all subfigures.}
-%\label{fig:subfigures}
-%\end{figure}
-%Fig. \ref{fig:subfigures} presents very important information, eg. Fig. \ref{fig:upper-right} is an upper right subfigure.
-%%%%%%%%%%%%%%%%%%%%%

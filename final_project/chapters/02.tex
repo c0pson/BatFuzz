@@ -2,10 +2,6 @@
 
 \section{Problem statement}
 
-% TODO: Add \cite for gen alg etc. - not important - its general knowledge in IT - unless it's really specific
-% TODO: Add section of: "Solution suggestion" - define 'my solution' - before "Positioning of the thesis" - give name to the Fuzzer
-% TODO: remove My, Me, I, etc. - informal - make it formal, 3rd person
-
 We can define Fuzzing as a method for discovering faults in software by providing unexpected input and monitoring for exceptions. It is typically an automated or semi-automated process that involves repeatedly manipulating and supplying data to target software for processing~\cite[p.~22]{sutton_fuzzing_2007}.
 
 Python fuzzing libraries represent a relatively narrow field. Several existing solutions can perform coverage tests, but many of them are hard to use or are already outdated. In an era in which increasingly more potentially vulnerable applications are being generated with AI tools, the need for an easy-to-use fuzzing tool is becoming increasingly important.
@@ -44,23 +40,8 @@ Another important component for BatFuzz is simplicity. Each existing solution re
 
 There are mature ideas that can be reused from the mentioned tools. From Atheris, the mechanism of capturing exceptions can be reused, as one of the hints for the fuzzer that program behaved unexpectedly. The idea behind PythonFuzz is closest to the idea of BatFuzz, as it purely relied on python, was lightweight, and compatible with any device that was able to run python. Frelatage is using genetic algorithm to create better and better inputs for the tested part of the code. The final goal of this thesis is to provide such structure of the python library that will not only provide easy-to-use tool but also allow advanced user to create artificial data types that will be possible to fuzz without modifying the source code of this library.
 
-% Mathematical formulae  
-% \begin{align}
-% y = \frac{\partial x}{\partial t}
-% \end{align}
-% and single math symbols $x$ and $y$ are typeset in the mathematical mode.
+% TODO: add background section on genetic algorithms
+% TODO: "Fuzzing fundamentals" has no citations - I do not know about this one ???
+% TODO: It says all mentioned fuzzers rely on bit flipping, but also that Frelatage uses a genetic algorithm. That contradicts itself.
 
-
-%\begin{Definition}\label{def:definition}
-%body of the definitions
-%\end{Definition}
-%
-%\begin{Theorem}[optional name]\label{t:theorem}
-%body of the theorem
-%\end{Theorem}
-%
-%\begin{Example}[optional name]\label{ex:example}
-%body of the example
-%\end{Example}
-
-%%%%%%%%%%%%%%%%%%%%%%%%
+% TODO: Hypothesis (property-based testing, also type-driven) isn't in "Existing solutions", and an examiner may ask about it.

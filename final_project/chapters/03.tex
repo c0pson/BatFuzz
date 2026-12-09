@@ -1,8 +1,5 @@
 \chapter{Requirements and tools}
 
-% What it should do, must do, could do - table/list (add req. ID)
-% MOSCOW scale
-
 \section{Functional requirements}
 
 The functional requirements of \textit{BatFuzz} are listed in Table~\ref{id:tab:functional-req}.
@@ -83,13 +80,19 @@ The use cases of \textit{BatFuzz} are presented on three diagrams, from the most
 
 \section{Tools}
 
-Tool selection was not a big concern for this project. As the main goal is to provide the purest possible implementation of fuzzer for python, the main tool is the Python programming language. Python will be used to program library, create CLI (Command Line Interface) and TUI (Terminal User Interface). For advanced debugging information, built-in python libraries are used, including:
+Tool selection was not a big concern for this project. As the main goal is to provide the purest possible implementation of fuzzer for python, the main tool is the Python programming language. Python will be used to program library, and create CLI (Command Line Interface). For advanced debugging information, built-in python libraries are used, including:
 
 \begin{itemize} 
     \item sys~\cite{noauthor_sys_nodate} is used to cooperate with the lower level interface of the operating system on which user runs the fuzzer. It can provide exit code of the program, and can load user modules in fuzzed directories.
     \item functools~\cite{noauthor_functools_nodate} is library used to create a wrapper that registers fuzzed functions.
     \item inspect~\cite{noauthor_inspect_nodate} gives more detail and distinction between python objects.
     \item concurrent.futures~\cite{noauthor_concurrentfutures_nodate} is used to create pool of workers to speed up the fuzzing process.
+    \item multiprocessing~\cite{noauthor_multiprocessing_nodate} is used to spawn the process for each fuzzed target.
+    \item resource~\cite{noauthor_resource_nodate} is used to detect memory allocation limits.
+    \item signal~\cite{noauthor_signal_nodate} allows \textit{BatFuzz} to detect timeouts, by using \verb|signal.settimer()| function, and \verb|signal.signal()|.
+    \item warnings~\cite{noauthor_warnings_nodate} library makes it possible to detect and catch warning during the target function execution
+    \item typing~\cite{noauthor_typing_nodate} is used to provide hints for both end users, and developers. It also improves the code stability, as static type checkers, can help find bugs early in the development.
+    \item random~\cite{noauthor_random_nodate} is used to implement the mutation function and other methods connected to introducing diversity in the population.
 \end{itemize}
 
 \section{Methodology of design and implementation}
@@ -99,7 +102,7 @@ The main goal of implementation for the \textit{BatFuzz} was to make it as easy 
 The main goal led the project straight to the architecture shown in Figure~\ref{fig:components}.
 
 \begin{center}
-    \umlfile[width=\textwidth,height=0.7\textheight,keepaspectratio]{diagrams/components}
+    \umlfile[width=\textwidth, height=0.7\textheight, keepaspectratio]{diagrams/components}
     \captionof{figure}{Main components of BatFuzz.}
     \label{fig:components}
 \end{center}
@@ -118,11 +121,9 @@ Decorator design works in a way that it can be used in three main ways:
     \item \verb|@fuzz(types=(int, str), iterations=...)| this is the preferred way of using the decorator. The tuple gives an explicit type for each argument, which guarantees that function takes only arguments of types that were meant to be used with it. It also overrides the type hints, and in this way can work with the untyped functions.
 \end{itemize}
 
-The types in the \verb|types| tuple are matched with the arguments of the function by their position, so the first type belongs to the first argument, the second type to the second argument, and so on. The \verb|*args| and \verb|**kwargs| are not counted. When the amount of types does not match the amount of arguments, the target is not fuzzed, and it is reported as an error, while the rest of the targets are fuzzed normally. This prevents the situation in which the function is fuzzed with the arguments that user never intended to test.
+The types in the \verb|types| tuple are matched with the arguments of the function by their position, so the first type belongs to the first argument, the second type to the second argument, and so on. The \verb|*args| and \verb|**kwargs| are not counted. When the amount of types does not match the amount of arguments, the target is not fuzzed, and it is reported as an error, while the rest of the targets are fuzzed normally. This prevents the situation in which the function is fuzzed with the arguments that user never intended to test. Each of these forms can be additionally combined with the timeout and memory limit arguments.
 
-Each of these forms can be additionally combined with the timeout and memory limit arguments, described below.
-
-% TODO: when ready describe custom types, if not possible / too hard remove it from the introduction (chapter 2 02.tex)
+% TODO: when ready describe custom types
 
 Classification of the crashes is divided into four categories:
 
