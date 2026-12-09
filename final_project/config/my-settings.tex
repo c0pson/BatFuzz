@@ -11,6 +11,7 @@
 \usepackage{graphicx}
 \usepackage{float}
 
+
 \newcommand{\umlfile}[2][width=\textwidth]{%
     \immediate\write18{plantuml -tsvg #2.puml && rsvg-convert -f pdf -o #2.pdf #2.svg}%
     \includegraphics[#1]{#2.pdf}%
@@ -59,8 +60,48 @@ escapeinside={@*}{*@},%
   frame=lines,%
   columns=fullflexible,%        copy-paste friendly spacing
   keepspaces=true,%
+  showstringspaces=false,%
   breaklines=true,%
   postbreak=\mbox{\hspace{1em}},% indent wrapped lines
+  extendedchars=true,%
+  literate={ż}{{\.z}}1 {ą}{{\k{a}}}1 {ę}{{\k{e}}}1 {ó}{{\'o}}1 {ł}{{\l}}1 {ś}{{\'s}}1 {ć}{{\'c}}1 {ń}{{\'n}}1 {ź}{{\'z}}1 {Ꮞ}{{\textbackslash u13ce}}6,%
+}
+
+% yaml configuration (e.g. GitHub Actions workflows)
+\lstdefinestyle{yaml}{%
+  language={},%
+  basicstyle=\ttfamily\small,%
+  identifierstyle=\ttfamily,%
+  commentstyle=\ttfamily\itshape,%
+  morecomment=[l]{\#},%
+  numbers=left,%
+  numberstyle=\tiny,%
+  numbersep=5pt,%
+  frame=lines,%
+  columns=fullflexible,%
+  keepspaces=true,%
+  showstringspaces=false,%
+  breaklines=true,%
+  postbreak=\mbox{\hspace{1em}},%
+}
+
+% python code
+\lstdefinestyle{python}{%
+  language=Python,%
+  basicstyle=\ttfamily\small,%
+  identifierstyle=\ttfamily,%
+  keywordstyle=\ttfamily\bfseries,%
+  commentstyle=\ttfamily\itshape,%
+  morekeywords={self,None,True,False},%
+  numbers=left,%
+  numberstyle=\tiny,%
+  numbersep=5pt,%
+  frame=lines,%
+  columns=fullflexible,%
+  keepspaces=true,%
+  showstringspaces=false,%
+  breaklines=true,%
+  postbreak=\mbox{\hspace{1em}},%
 }
 
 % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % 

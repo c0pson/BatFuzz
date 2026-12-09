@@ -2,17 +2,17 @@
 
 \section{Hardware and software requirements}\label{hard-soft-req}
 
-Hardware specifications are mostly described by the python language hardware requirements. Minimum practical hardware specifications are, for running and storing python scripts on a single device:
+Hardware specifications are mostly described by the python language hardware requirements. The minimum practical and recommended hardware specifications for running and storing python scripts on a single device are listed in Table~\ref{id:tab:min-rec-hardware-req}.
 
 \begin{table}[H]
 \centering
-\caption{Minimum  and recommended hardware requirements for running python with \textit{BatFuzz} library}
+\caption{Minimum and recommended hardware requirements for running python with \textit{BatFuzz} library.}
 \label{id:tab:min-rec-hardware-req}
 \begin{tabularx} {\textwidth} { | l | X | X | }
     \hline % chktex 44
     \textbf{Component} & \textbf{Minimum practical} & \textbf{Recommended} \\
     \hline % chktex 44
-    CPU & Any 32 or 64-bit supported CPU & Modern dual-core \\
+    CPU & Any 32- or 64-bit supported CPU & Modern dual-core \\
     \hline % chktex 44
     GPU & Not required & Not required \\
     \hline % chktex 44
@@ -23,14 +23,14 @@ Hardware specifications are mostly described by the python language hardware req
 \end{tabularx}
 \end{table}
 
-Software requirements for running the \textit{BatFuzz} is installed minimum version of python \verb|3.14|. This is the minimum version of python that supports observing branch coverage with  \verb|sys.monitoring|'s \verb|BRANCH_LEFT| and \verb|BRANCH_RIGHT| events. To install package, \verb|pip| is also required, or other package manager/builder of users choice.
+The only software requirement for running \textit{BatFuzz} is installed python in version \verb|3.14| or newer. This is the minimum version of python that supports observing branch coverage with \verb|sys.monitoring|'s \verb|BRANCH_LEFT| and \verb|BRANCH_RIGHT| events. To install package, \verb|pip| is also required, or other package manager/builder of user's choice.
 
-\textit{BatFuzz} was tested on Linux with only one OS dependent function, which is the memory usage monitoring, which uses the \verb|resource| module and reads the \verb|/proc/self/status| file that only exists on Linux-based operating systems. Another feature that is limited to Linux, but also macOS, so it is not working on Windows, is \verb|signal| module that uses \verb|signal.setitimer| and \verb|SIGALRM|. This limitation also only applies when using \verb|mem_limit| inside the \verb|@fuzz| decorator. Trying to use these features in not Linux-based environments may cause unexpected crashed, and/or errors.
+\textit{BatFuzz} was tested on Linux, and it has two OS-dependent features. The first one is the memory usage monitoring, which uses the \verb|resource| module and reads the \verb|/proc/self/status| file that only exists on Linux-based operating systems. This limitation only applies when using \verb|mem_limit| inside the \verb|@fuzz| decorator. The second one is the time limit, which uses \verb|signal.setitimer| and \verb|SIGALRM| from the \verb|signal| module. These are available on Linux and macOS, but not on Windows. This limitation only applies when using \verb|timeout| inside the \verb|@fuzz| decorator. Trying to use these features in non-Linux environments may cause unexpected crashes and/or errors.
 
 \section{Installation}
 
 When user meets all requirements mentioned in Section~\ref{hard-soft-req}, \textit{BatFuzz} can be installed from PyPI with
-\verb|pip| (Fig.~\ref{fig:install:pip}).
+\verb|pip| (Figure~\ref{fig:install:pip}).
 
 \begin{figure}[H]
 \centering
@@ -41,8 +41,7 @@ $ pip install batfuzz
 \label{fig:install:pip}
 \end{figure}
 
-To work on the library itself, clone the repository and install it in
-editable mode (Fig.~\ref{fig:install:dev}).
+To work on the library itself, clone the repository and install it in editable mode (Figure~\ref{fig:install:dev}).
 
 \begin{figure}[H]
 \centering
@@ -55,7 +54,7 @@ $ pip install -e .
 \label{fig:install:dev}
 \end{figure}
 
-The installation can be verified with:
+The installation can be verified with the command shown in Figure~\ref{fig:install:verify}.
 
 \begin{figure}[H]
 \centering
@@ -69,15 +68,15 @@ $ python -c "import batfuzz; print(batfuzz.__version__)"
 
 \section{Types of users}
 
-As one of the Non-Function requirement\ref{nfr:easy-to-use} states that package should be easy to use, it is also easy to integrate with most workflows. This provides wide range of potential users.
+As the Non-Functional requirement~\ref{nfr:easy-to-use} states, the package should be easy to use, which also makes it easy to integrate with most workflows. This provides wide range of potential users.
 
 The first group of users consists of Python developers testing their own scripts and applications. For code that runs only locally and processes trusted input, fuzzing offers limited benefit. However, applications that are self-hosted, exposed to the internet, or may become exposed in the future should be tested to ensure that unexpected input does not produce any unexpected behavior.
 
-Testers and QA engineers is another group that can easily benefit from using this package. Fuzzing is not necessarily the replacement for unit tests, but by fuzzing critical functions, a lot of edge cases and unexpected inputs that cause exceptions, timeouts, excessive memory usage or invalid return types can be found automatically. This minimizes the amount of tests, that has to be written, and maintained manually.
+Testers and QA engineers are another group that can easily benefit from using this package. Fuzzing is not necessarily the replacement for unit tests, but by fuzzing critical functions, a lot of edge cases and unexpected inputs that cause exceptions, timeouts, excessive memory usage or invalid return types can be found automatically. This minimizes the amount of tests that have to be written and maintained manually.
 
-Third targeted group of users are security researchers and penetration testers. By fuzzing the targeted software, we can define, what unexpected behavior may occur, and where it can happen. Finding such bugs can narrow down the area of the code base that requires further analysis.
+Third targeted group of users are security researchers and penetration testers. By fuzzing the targeted software, we can define what unexpected behavior may occur, and where it can happen. Finding such bugs can narrow down the area of the code base that requires further analysis.
 
-Fourth main target group are AI coding agents based on Large Language Models (LLMs). Code generated by such agents often works on the first attempt, but it is common, that such code only works in really narrow, and specific way, that is considered during generation. When the code receives unusual input, or is integrated with another system, some functions may fail completely. \textit{BatFuzz} is well suited for use by AI agents, as it requires only a single decorator and one command, so the agent does not need to process extensive documentation and the risk of incorrect usage is minimal. An agent can fuzz the code it has just generated and correct the reported problems before the code is delivered to the user, while keeping low token usage, as the report contains only unique findings with the inputs that caused them.
+Fourth main target group are AI coding agents based on Large Language Models (LLMs). Code generated by such agents often works on the first attempt, but it is common that such code only works in really narrow and specific way that is considered during generation. When the code receives unusual input or is integrated with another system, some functions may fail completely. \textit{BatFuzz} is well suited for use by AI agents, as it requires only a single decorator and one command, so the agent does not need to process extensive documentation and the risk of incorrect usage is minimal. An agent can fuzz the code it has just generated and correct the reported problems before the code is delivered to the user, while keeping low token usage, as the report contains only unique findings with the inputs that caused them.
 
 The fifth target group consists of engineers maintaining CI/CD pipelines. BatFuzz returns exit code \verb|0| when no problems are found and \verb|1| when a crash, timeout or invalid return is detected, so it can be added to a pipeline. Combined with a fixed random seed, the results are reproducible between runs, and the log file can be stored as a build artifact for later analysis. This allows regressions introduced by new changes to be detected before the code is merged or deployed.
 
@@ -85,11 +84,232 @@ The groups described above are not exhaustive, as \textit{BatFuzz} can be used b
 
 \section{Usage example}
 
+\subsection{Selecting the targets}
 
+To properly use the library, user first has to declare which functions will be tested. This is done by putting \verb|@fuzz| right on top of the targeted function. Simple example of this is showcased in Figure~\ref{fig:usage-example-decorator}. Targeted functions should have all arguments type hinted. This will ensure that fuzzer will work as intended.
 
-\section{Working scenario}
+\begin{figure}[H]
+\centering
+\begin{lstlisting}[style=python]
+@fuzz
+def divide(a: float, b: float) -> float:
+    return a / b
+\end{lstlisting}
+\caption{Marking a function as a fuzzing target with the \texttt{@fuzz} decorator.}
+\label{fig:usage-example-decorator}
+\end{figure}
 
+If the function has no type hints (for example, it comes from older code base), user does not have to modify it. Instead, the types of the arguments can be passed directly to the decorator with the \verb|types| argument, as shown in Figure~\ref{fig:usage-example-types}. This way, the function is fuzzed with the integers as the first argument, and strings as the second argument.
 
+\begin{figure}[H]
+\centering
+\begin{lstlisting}[style=python]
+@fuzz(types=(int, str))
+def seat_label(row, seat):
+    return f"{row}{seat[0]}"
+\end{lstlisting}
+\caption{Fuzzing a function without type hints with the \texttt{types} argument.}
+\label{fig:usage-example-types}
+\end{figure}
+
+\raggedbottom
+\subsection{Configuring decorator}
+
+While adding the decorator, user has an option to override some default values:
+
+\begin{itemize}
+    \item \verb|types| – tuple of types, one for each argument of the function, in the same order as they are declared. These types override the type hints, so they can be used with the untyped functions, or when user wants to fuzz the function with different type from the one in the type hint. Arguments with default values are also fuzzed, when this option is used. Type hint of the return value is still used for the \verb|check_return|.
+    \item \verb|iterations| – the number of times the target function is executed. By default, it is set to 1000.
+    \item \verb|seeds| – argument that can be passed as an input placed in the first generation.
+    \item \verb|mem_limit| – parameter that sets the memory limit per worker. This can be passed as the bytes or as a string, like \verb|64M| or \verb|1G|.
+    \item \verb|timeout| – is the maximum execution time of a single call in seconds. When target exceeds this limit, it gets interrupted and reported as a timeout finding. This feature is only supported on Linux and other POSIX operating systems.
+    \item \verb|check_return| – this is a boolean flag that sets whether the tagged function should be checked against return type during runtime. If function has no provided return type as a type hint, it is set to False.
+\end{itemize}
+
+Only the number of iterations can be overridden from the command line, with the \verb|-n| argument, which then applies to all targets. This is described in Section~\ref{sec:running-from-cli}.
+
+\subsection{Running from the command line}\label{sec:running-from-cli}
+
+When user properly selected and decorated each function, they can run the fuzzing tool from the command line. This is done by just entering command provided in Figure~\ref{fig:usage-example-cli}.
+
+\begin{figure}[H]
+\centering
+\begin{lstlisting}[style=shell]
+$ batfuzz path/to/the/directory/or/path
+\end{lstlisting}
+\caption{Running BatFuzz inside user's project.}
+\label{fig:usage-example-cli}
+\end{figure}
+
+User can inspect what additional arguments can be provided by running the command shown in Figure~\ref{fig:usage-example-cli-help}.
+
+\begin{figure}[H]
+\centering
+\begin{lstlisting}[style=shell]
+$ batfuzz -h
+usage: batfuzz [-h] [-w WORKERS] [-n ITERATIONS] [-s SEED] [-l LOG] [--no-log] paths [paths ...]
+
+Fuzz Python functions decorated with @fuzz using genetic input generation.
+
+positional arguments:
+  paths                 files or directories with @fuzz targets
+
+options:
+  -h, --help            show this help message and exit
+  -w, --workers WORKERS
+                        parallel workers (default: number of CPUs)
+  -n, --iterations ITERATIONS
+                        override iterations for all targets
+  -s, --seed SEED       random seed for reproducible runs
+  -l, --log LOG         path of the detailed log file (default: batfuzz.log)
+  --no-log              do not write a log file
+\end{lstlisting}
+\caption{Command line options of \textit{BatFuzz} listed by \texttt{batfuzz -h}.}
+\label{fig:usage-example-cli-help}
+\end{figure}
+
+\flushbottom
+\subsection{Exit codes and continuous integration}
+
+After all targets are fuzzed, \textit{BatFuzz} finishes with one of two exit codes, described in Table~\ref{tab:exit-codes}. Warnings, such as a \verb|DeprecationWarning| emitted by the target, are shown in the report, but do not change the exit code, as they do not indicate a bug on their own.
+
+\begin{table}[H]
+\centering
+\caption{Exit codes returned by \textit{BatFuzz}.}
+\label{tab:exit-codes}
+\begin{tabularx}{\textwidth}{ | l | X | }
+    \hline % chktex 44
+    \textbf{Exit code} & \textbf{Meaning} \\
+    \hline % chktex 44
+    \verb|0| & All targets were fuzzed and no crash, memory error, timeout or invalid return was found. \\
+    \hline % chktex 44
+    \verb|1| & At least one crash, memory error, timeout or invalid return was found, a target could not be fuzzed (for example its worker process died), or no \verb|@fuzz| targets were found in the given paths. \\
+    \hline % chktex 44
+\end{tabularx}
+\end{table}
+
+Because a non-zero exit code is treated as a failure by CI/CD systems, \textit{BatFuzz} can be added to a pipeline without any additional configuration. Figure~\ref{fig:usage-example-ci} shows an example GitHub Actions workflow that fuzzes the \verb|src| directory on every push and pull request. The fixed seed (\verb|-s 42|) makes every run reproducible, so a failure reported in the pipeline can be repeated locally with the same command. The log file is uploaded as a build artifact even when the job fails (\verb|if: always()|), so the inputs that caused the findings can be downloaded and analyzed later.
+
+\begin{figure}[H]
+\centering
+\begin{lstlisting}[style=yaml]
+name: Fuzzing
+
+on: [push, pull_request]
+
+jobs:
+  fuzz:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+
+      - name: Install dependencies
+        run: |
+          pip install batfuzz
+          pip install -e .
+
+      - name: Run BatFuzz
+        run: batfuzz src -s 42 -n 5000 --log batfuzz.log
+
+      - name: Upload fuzzing log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: batfuzz-log
+          path: batfuzz.log
+\end{lstlisting}
+\caption{GitHub Actions workflow running \textit{BatFuzz} on every push and pull request.}
+\label{fig:usage-example-ci}
+\end{figure}
+
+The \verb|ubuntu-latest| runner is used, as memory limits set with \verb|mem_limit| are supported only on Linux (Section~\ref{hard-soft-req}). The second \verb|pip install| installs the user's own project, so that the fuzzed modules can import their dependencies.
+
+\section{Working scenario}\label{sec:working-scenario}
+
+There are two outcomes after running the fuzzing library. First one is an immediate feedback in console. Exemplary output is showcased in Figure~\ref{fig:working-scenario-output}.
+
+\begin{figure}[H]
+\centering
+\begin{lstlisting}[style=shell]
+$ python -m batfuzz ../examples/ --log ../examples/logs/example.log
+BatFuzz - 12 targets, workers: auto
+log: ../examples/logs/example.log
+
+[WARN ] /home/c0pson/Documents/Studies/Inżynierka/examples/buggy_target.py::legacy_tax  1000 execs, 16 gens, coverage 6, 0.05s
+warning DeprecationWarning: legacy tax tables are deprecated
+at /home/c0pson/Documents/Studies/Inżynierka/examples/buggy_target.py:180, first in generation 0 (execution 9), hit 512x
+amount = -4.2964368012490704e-268
+legacy = True
+[FAIL ] /home/c0pson/Documents/Studies/Inżynierka/examples/buggy_target.py::seat_label  1000 execs, 16 gens, coverage 10, 0.06s
+crash   IndexError: string index out of range
+at /home/c0pson/Documents/Studies/Inżynierka/examples/buggy_target.py:106, first in generation 3 (execution 228), hit 24x
+row = 139150624639
+seat = 'Ꮞ'
+[FAIL ] /home/c0pson/Documents/Studies/Inżynierka/examples/buggy_target.py::items_per_box  1000 execs, 16 gens, coverage 5, 0.05s
+return  InvalidReturnType: expected int, got float (-4.8)
+at /home/c0pson/Documents/Studies/Inżynierka/examples/buggy_target.py:232, first in generation 0 (execution 2), hit 560x
+items = -96
+boxes = 20
+[FAIL ] /home/c0pson/Documents/Studies/Inżynierka/examples/buggy_target.py::decode_packet  1000 execs, 16 gens, coverage 14, 0.0
+...
+Summary: 12 targets, 23300 executions, 10 crashes, 1 timeout, 1 invalid return, 2 warnings
+Full details written to ../examples/logs/example.log
+\end{lstlisting}
+\caption{Console output of \textit{BatFuzz} run on the example application.}
+\label{fig:working-scenario-output}
+\end{figure}
+
+Second outcome is the log file. It contains detailed information about all targets, with specific information about each crash, timeout, exceeded memory limit, and wrong return type. Part of the log file is represented in Figure~\ref{fig:working-scenario-log-file}.
+
+\begin{figure}[H]
+\centering
+\begin{lstlisting}[style=shell]
+==== BatFuzz run 2026-12-02 11:04:24 ====
+paths:      ../examples/
+workers:    auto
+iterations: per target
+seed:       random
+
+...
+
+---- /home/c0pson/Documents/Studies/Inżynierka/examples/buggy_target.py::days_until_restocked ----
+status: FAIL  executions: 300  generations: 5  coverage: 11  duration: 1.332s
+time limit:   0.05s
+return type:  int
+findings: 0 crashes, 1 timeout, 0 invalid returns, 0 warnings
+
+[timeout 1] Timeout: execution exceeded the time limit of 0.05 s
+  location:   /home/c0pson/Documents/Studies/Inżynierka/examples/buggy_target.py:227
+  first seen: generation 0, execution 6
+  hits:       26
+  input:
+    stock = -66
+    delivery = 0
+
+  progress:
+    gen   execs  coverage      best  findings
+      0      64        11     100.0         1
+      1     128        11       0.0         1
+      2     192        11       0.0         1
+      3     256        11       0.0         1
+      4     300        11       0.0         1
+
+==== Summary ====
+targets:    12
+executions: 23300
+crashes:    10
+timeouts:   1
+returns:    1
+warnings:   2
+errors:     0
+\end{lstlisting}
+\caption{Fragment of the log file written by \textit{BatFuzz} for the example application.}
+\label{fig:working-scenario-log-file}
+\end{figure}
 
 % \begin{itemize}
 % \item hardware and software requirements
@@ -102,35 +322,6 @@ The groups described above are not exhaustive, as \textit{BatFuzz} can be used b
 % \item example of usage
 % \item working scenarios (with screenshots or output files)
 % \end{itemize}
-
-% README.md - instruction for user
-
-
-% \begin{figure}
-% \centering
-% \begin{tikzpicture}
-% \begin{axis}[
-%     y tick label style={
-%         /pgf/number format/.cd,
-%             fixed,    
-%             fixed zerofill, % 1.0 zamiast 1
-%             precision=1,
-%         /tikz/.cd
-%     },
-%     x tick label style={
-%         /pgf/number format/.cd,
-%             fixed,
-%             fixed zerofill,
-%             precision=2,
-%         /tikz/.cd
-%     }
-% ]
-% \addplot [domain=0.0:0.1] {rnd};
-% \end{axis} 
-% \end{tikzpicture}
-% \caption{Figure caption (below the figure).}
-% \label{fig:2}
-% \end{figure}
 
 %%%%%%%%%%%%%%%%%%%%%
 % FIGURE FROM FILE
