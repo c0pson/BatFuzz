@@ -196,7 +196,7 @@ online shop with deliberate bugs to try BatFuzz on.
 | `bytes`     | Random bytes, invalid UTF-8, byte order marks                                     |
 | `bytearray` | The same as `bytes`, as a fresh copy for every call                               |
 | `None`      | `None`, mainly as part of `X \| None`                                            |
-| `A \| B`    | Values of every member type, see [Unions](#unions)                               |
+| `A \| B`    | Values of every member type, see Unions below                                     |
 
 ### Unions
 
