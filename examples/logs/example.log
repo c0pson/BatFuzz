@@ -1,0 +1,588 @@
+==== BatFuzz run 2026-12-02 11:04:24 ====
+paths:      ../examples/
+workers:    auto
+iterations: per target
+seed:       random
+
+---- /home/c0pson/Documents/Studies/Inżynierka/examples/buggy_target.py::legacy_tax ----
+status: WARN  executions: 1000  generations: 16  coverage: 6  duration: 0.053s
+return type:  float
+findings: 0 crashes, 0 timeouts, 0 invalid returns, 1 warning
+
+[warning 1] DeprecationWarning: legacy tax tables are deprecated
+  location:   /home/c0pson/Documents/Studies/Inżynierka/examples/buggy_target.py:180
+  first seen: generation 0, execution 9
+  hits:       512
+  input:
+    amount = -4.2964368012490704e-268
+    legacy = True
+
+  progress:
+    gen   execs  coverage      best  findings
+      0      64         6      13.0         1
+      1     128         6       0.0         1
+      2     192         6       0.0         1
+      3     256         6       0.0         1
+      4     320         6       0.0         1
+      5     384         6       0.0         1
+      6     448         6       0.0         1
+      7     512         6       0.0         1
+      8     576         6       0.0         1
+      9     640         6       0.0         1
+     10     704         6       0.0         1
+     11     768         6       0.0         1
+     12     832         6       0.0         1
+     13     896         6       0.0         1
+     14     960         6       0.0         1
+     15    1000         6       0.0         1
+
+---- /home/c0pson/Documents/Studies/Inżynierka/examples/buggy_target.py::seat_label ----
+status: FAIL  executions: 1000  generations: 16  coverage: 10  duration: 0.060s
+return type:  str
+findings: 1 crash, 0 timeouts, 0 invalid returns, 0 warnings
+
+[crash 1] IndexError: string index out of range
+  location:   /home/c0pson/Documents/Studies/Inżynierka/examples/buggy_target.py:106
+  first seen: generation 3, execution 228
+  hits:       24
+  input:
+    row = 139150624639
+    seat = 'Ꮞ'
+
+  progress:
+    gen   execs  coverage      best  findings
+      0      64        10       4.0         0
+      1     128        10       0.0         0
+      2     192        10       0.0         0
+      3     256        10     100.0         1
+      4     320        10       0.0         1
+      5     384        10       0.0         1
+      6     448        10       0.0         1
+      7     512        10       0.0         1
+      8     576        10       0.0         1
+      9     640        10       0.0         1
+     10     704        10       0.0         1
+     11     768        10       0.0         1
+     12     832        10       0.0         1
+     13     896        10       0.0         1
+     14     960        10       0.0         1
+     15    1000        10       0.0         1
+
+---- /home/c0pson/Documents/Studies/Inżynierka/examples/buggy_target.py::items_per_box ----
+status: FAIL  executions: 1000  generations: 16  coverage: 5  duration: 0.049s
+return type:  int
+findings: 0 crashes, 0 timeouts, 1 invalid return, 0 warnings
+
+[return 1] InvalidReturnType: expected int, got float (-4.8)
+  location:   /home/c0pson/Documents/Studies/Inżynierka/examples/buggy_target.py:232
+  first seen: generation 0, execution 2
+  hits:       560
+  input:
+    items = -96
+    boxes = 20
+
+  progress:
+    gen   execs  coverage      best  findings
+      0      64         5     102.0         1
+      1     128         5       0.0         1
+      2     192         5       0.0         1
+      3     256         5       0.0         1
+      4     320         5       0.0         1
+      5     384         5       0.0         1
+      6     448         5       0.0         1
+      7     512         5       0.0         1
+      8     576         5       0.0         1
+      9     640         5       0.0         1
+     10     704         5       0.0         1
+     11     768         5       0.0         1
+     12     832         5       0.0         1
+     13     896         5       0.0         1
+     14     960         5       0.0         1
+     15    1000         5       0.0         1
+
+---- /home/c0pson/Documents/Studies/Inżynierka/examples/buggy_target.py::decode_packet ----
+status: FAIL  executions: 1000  generations: 16  coverage: 14  duration: 0.073s
+return type:  dict[str, object]
+findings: 2 crashes, 0 timeouts, 0 invalid returns, 0 warnings
+
+[crash 1] UnicodeDecodeError: 'utf-8' codec can't decode byte 0x8f in position 3: invalid start byte
+  location:   /home/c0pson/Documents/Studies/Inżynierka/examples/buggy_target.py:82
+  first seen: generation 1, execution 124
+  hits:       99
+  input:
+    data = b'BF\x01\x05hel\x8flo'
+
+[crash 2] IndexError: index out of range
+  location:   /home/c0pson/Documents/Studies/Inżynierka/examples/buggy_target.py:85
+  first seen: generation 6, execution 426
+  hits:       13
+  input:
+    data = b'BF\x80\xa4o,'
+
+  progress:
+    gen   execs  coverage      best  findings
+      0      64        12       9.0         0
+      1     128        12     100.0         1
+      2     192        12       0.0         1
+      3     256        12       0.0         1
+      4     320        12       0.0         1
+      5     384        12       0.0         1
+      6     448        14     102.0         2
+      7     512        14       0.0         2
+      8     576        14       0.0         2
+      9     640        14       0.0         2
+     10     704        14       0.0         2
+     11     768        14       0.0         2
+     12     832        14       0.0         2
+     13     896        14       0.0         2
+     14     960        14       0.0         2
+     15    1000        14       0.0         2
+
+---- /home/c0pson/Documents/Studies/Inżynierka/examples/buggy_target.py::median_rating ----
+status: FAIL  executions: 1000  generations: 16  coverage: 2  duration: 0.071s
+return type:  int
+findings: 1 crash, 0 timeouts, 0 invalid returns, 0 warnings
+
+[crash 1] IndexError: list index out of range
+  location:   /home/c0pson/Documents/Studies/Inżynierka/examples/buggy_target.py:144
+  first seen: generation 0, execution 43
+  hits:       22
+  input:
+    ratings = bytearray(b'')
+
+  progress:
+    gen   execs  coverage      best  findings
+      0      64         2     100.0         1
+      1     128         2       0.0         1
+      2     192         2       0.0         1
+      3     256         2       0.0         1
+      4     320         2       0.0         1
+      5     384         2       0.0         1
+      6     448         2       0.0         1
+      7     512         2       0.0         1
+      8     576         2       0.0         1
+      9     640         2       0.0         1
+     10     704         2       0.0         1
+     11     768         2       0.0         1
+     12     832         2       0.0         1
+     13     896         2       0.0         1
+     14     960         2       0.0         1
+     15    1000         2       0.0         1
+
+---- /home/c0pson/Documents/Studies/Inżynierka/examples/buggy_target.py::apply_discount ----
+status: FAIL  executions: 1000  generations: 16  coverage: 6  duration: 0.085s
+return type:  int
+findings: 2 crashes, 0 timeouts, 0 invalid returns, 1 warning
+
+[warning 1] RuntimeWarning: negative discount increases the price
+  location:   /home/c0pson/Documents/Studies/Inżynierka/examples/buggy_target.py:34
+  first seen: generation 0, execution 5
+  hits:       327
+  input:
+    price = 3.145908282906999e-306
+    percent = -76
+
+[crash 2] OverflowError: cannot convert float infinity to integer
+  location:   /home/c0pson/Documents/Studies/Inżynierka/examples/buggy_target.py:36
+  first seen: generation 0, execution 12
+  hits:       67
+  input:
+    price = -inf
+    percent = 71
+
+[crash 3] ValueError: cannot convert float NaN to integer
+  location:   /home/c0pson/Documents/Studies/Inżynierka/examples/buggy_target.py:36
+  first seen: generation 0, execution 23
+  hits:       137
+  input:
+    price = nan
+    percent = 65535
+
+  progress:
+    gen   execs  coverage      best  findings
+      0      64         6     100.0         3
+      1     128         6       0.0         3
+      2     192         6       0.0         3
+      3     256         6       0.0         3
+      4     320         6       0.0         3
+      5     384         6       0.0         3
+      6     448         6       0.0         3
+      7     512         6       0.0         3
+      8     576         6       0.0         3
+      9     640         6       0.0         3
+     10     704         6       0.0         3
+     11     768         6       0.0         3
+     12     832         6       0.0         3
+     13     896         6       0.0         3
+     14     960         6       0.0         3
+     15    1000         6       0.0         3
+
+---- /home/c0pson/Documents/Studies/Inżynierka/examples/buggy_target.py::format_price ----
+status: OK  executions: 1000  generations: 16  coverage: 5  duration: 0.042s
+return type:  str
+findings: 0 crashes, 0 timeouts, 0 invalid returns, 0 warnings
+
+  progress:
+    gen   execs  coverage      best  findings
+      0      64         5       4.0         0
+      1     128         5       0.0         0
+      2     192         5       0.0         0
+      3     256         5       0.0         0
+      4     320         5       0.0         0
+      5     384         5       0.0         0
+      6     448         5       0.0         0
+      7     512         5       0.0         0
+      8     576         5       0.0         0
+      9     640         5       0.0         0
+     10     704         5       0.0         0
+     11     768         5       0.0         0
+     12     832         5       0.0         0
+     13     896         5       0.0         0
+     14     960         5       0.0         0
+     15    1000         5       0.0         0
+
+---- /home/c0pson/Documents/Studies/Inżynierka/examples/buggy_target.py::checkout ----
+status: FAIL  executions: 2000  generations: 32  coverage: 7  duration: 0.151s
+return type:  bytes
+findings: 1 crash, 0 timeouts, 0 invalid returns, 0 warnings
+
+[crash 1] struct.error: 'H' format requires 0 <= number <= 65535
+  location:   /home/c0pson/Documents/Studies/Inżynierka/examples/buggy_target.py:127
+  first seen: generation 0, execution 2
+  hits:       650
+  input:
+    total = -inf
+    items = -13794835
+    express = True
+
+  progress:
+    gen   execs  coverage      best  findings
+      0      64         6     103.0         1
+      1     128         6       0.0         1
+      2     192         6       0.0         1
+      3     256         7       1.0         1
+      4     320         7       0.0         1
+      5     384         7       0.0         1
+      6     448         7       0.0         1
+      7     512         7       0.0         1
+      8     576         7       0.0         1
+      9     640         7       0.0         1
+     10     704         7       0.0         1
+     11     768         7       0.0         1
+     12     832         7       0.0         1
+     13     896         7       0.0         1
+     14     960         7       0.0         1
+     15    1024         7       0.0         1
+     16    1088         7       0.0         1
+     17    1152         7       0.0         1
+     18    1216         7       0.0         1
+     19    1280         7       0.0         1
+     20    1344         7       0.0         1
+     21    1408         7       0.0         1
+     22    1472         7       0.0         1
+     23    1536         7       0.0         1
+     24    1600         7       0.0         1
+     25    1664         7       0.0         1
+     26    1728         7       0.0         1
+     27    1792         7       0.0         1
+     28    1856         7       0.0         1
+     29    1920         7       0.0         1
+     30    1984         7       0.0         1
+     31    2000         7       0.0         1
+
+---- /home/c0pson/Documents/Studies/Inżynierka/examples/buggy_target.py::signal_strength ----
+status: FAIL  executions: 3000  generations: 47  coverage: 2  duration: 0.191s
+return type:  float
+findings: 1 crash, 0 timeouts, 0 invalid returns, 0 warnings
+
+[crash 1] ValueError: expected a positive input, got 0.0
+  location:   /home/c0pson/Documents/Studies/Inżynierka/examples/buggy_target.py:163
+  first seen: generation 0, execution 32
+  hits:       776
+  input:
+    z = (-0+0j)
+
+  progress:
+    gen   execs  coverage      best  findings
+      0      64         2     100.0         1
+      1     128         2       0.0         1
+      2     192         2       0.0         1
+      3     256         2       0.0         1
+      4     320         2       0.0         1
+      5     384         2       0.0         1
+      6     448         2       0.0         1
+      7     512         2       0.0         1
+      8     576         2       0.0         1
+      9     640         2       0.0         1
+     10     704         2       0.0         1
+     11     768         2       0.0         1
+     12     832         2       0.0         1
+     13     896         2       0.0         1
+     14     960         2       0.0         1
+     15    1024         2       0.0         1
+     16    1088         2       0.0         1
+     17    1152         2       0.0         1
+     18    1216         2       0.0         1
+     19    1280         2       0.0         1
+     20    1344         2       0.0         1
+     21    1408         2       0.0         1
+     22    1472         2       0.0         1
+     23    1536         2       0.0         1
+     24    1600         2       0.0         1
+     25    1664         2       0.0         1
+     26    1728         2       0.0         1
+     27    1792         2       0.0         1
+     28    1856         2       0.0         1
+     29    1920         2       0.0         1
+     30    1984         2       0.0         1
+     31    2048         2       0.0         1
+     32    2112         2       0.0         1
+     33    2176         2       0.0         1
+     34    2240         2       0.0         1
+     35    2304         2       0.0         1
+     36    2368         2       0.0         1
+     37    2432         2       0.0         1
+     38    2496         2       0.0         1
+     39    2560         2       0.0         1
+     40    2624         2       0.0         1
+     41    2688         2       0.0         1
+     42    2752         2       0.0         1
+     43    2816         2       0.0         1
+     44    2880         2       0.0         1
+     45    2944         2       0.0         1
+     46    3000         2       0.0         1
+
+---- /home/c0pson/Documents/Studies/Inżynierka/examples/buggy_target.py::print_labels ----
+status: FAIL  executions: 1000  generations: 16  coverage: 8  duration: 0.402s
+memory limit: 64 MiB
+return type:  int
+findings: 1 crash, 0 timeouts, 0 invalid returns, 0 warnings
+
+[memory 1] MemoryError: memory limit exceeded
+  location:   /home/c0pson/Documents/Studies/Inżynierka/examples/buggy_target.py:202
+  first seen: generation 0, execution 4
+  hits:       89
+  input:
+    copies = 83
+
+  progress:
+    gen   execs  coverage      best  findings
+      0      64         8     100.0         1
+      1     128         8       0.0         1
+      2     192         8       0.0         1
+      3     256         8       0.0         1
+      4     320         8       0.0         1
+      5     384         8       0.0         1
+      6     448         8       0.0         1
+      7     512         8       0.0         1
+      8     576         8       0.0         1
+      9     640         8       0.0         1
+     10     704         8       0.0         1
+     11     768         8       0.0         1
+     12     832         8       0.0         1
+     13     896         8       0.0         1
+     14     960         8       0.0         1
+     15    1000         8       0.0         1
+
+---- /home/c0pson/Documents/Studies/Inżynierka/examples/buggy_target.py::normalize_coupon ----
+status: FAIL  executions: 10000  generations: 157  coverage: 7  duration: 0.600s
+return type:  str
+findings: 1 crash, 0 timeouts, 0 invalid returns, 0 warnings
+
+[crash 1] IndexError: string index out of range
+  location:   /home/c0pson/Documents/Studies/Inżynierka/examples/buggy_target.py:56
+  first seen: generation 0, execution 7
+  hits:       2034
+  input:
+    code = 'n;臡it\u0c75&\uf336씄^씽寺O9ᾄ)'
+
+  progress:
+    gen   execs  coverage      best  findings
+      0      64         7     100.0         1
+      1     128         7       0.0         1
+      2     192         7       0.0         1
+      3     256         7       0.0         1
+      4     320         7       0.0         1
+      5     384         7       0.0         1
+      6     448         7       0.0         1
+      7     512         7       0.0         1
+      8     576         7       0.0         1
+      9     640         7       0.0         1
+     10     704         7       0.0         1
+     11     768         7       0.0         1
+     12     832         7       0.0         1
+     13     896         7       0.0         1
+     14     960         7       0.0         1
+     15    1024         7       0.0         1
+     16    1088         7       0.0         1
+     17    1152         7       0.0         1
+     18    1216         7       0.0         1
+     19    1280         7       0.0         1
+     20    1344         7       0.0         1
+     21    1408         7       0.0         1
+     22    1472         7       0.0         1
+     23    1536         7       0.0         1
+     24    1600         7       0.0         1
+     25    1664         7       0.0         1
+     26    1728         7       0.0         1
+     27    1792         7       0.0         1
+     28    1856         7       0.0         1
+     29    1920         7       0.0         1
+     30    1984         7       0.0         1
+     31    2048         7       0.0         1
+     32    2112         7       0.0         1
+     33    2176         7       0.0         1
+     34    2240         7       0.0         1
+     35    2304         7       0.0         1
+     36    2368         7       0.0         1
+     37    2432         7       0.0         1
+     38    2496         7       0.0         1
+     39    2560         7       0.0         1
+     40    2624         7       0.0         1
+     41    2688         7       0.0         1
+     42    2752         7       0.0         1
+     43    2816         7       0.0         1
+     44    2880         7       0.0         1
+     45    2944         7       0.0         1
+     46    3008         7       0.0         1
+     47    3072         7       0.0         1
+     48    3136         7       0.0         1
+     49    3200         7       0.0         1
+     50    3264         7       0.0         1
+     51    3328         7       0.0         1
+     52    3392         7       0.0         1
+     53    3456         7       0.0         1
+     54    3520         7       0.0         1
+     55    3584         7       0.0         1
+     56    3648         7       0.0         1
+     57    3712         7       0.0         1
+     58    3776         7       0.0         1
+     59    3840         7       0.0         1
+     60    3904         7       0.0         1
+     61    3968         7       0.0         1
+     62    4032         7       0.0         1
+     63    4096         7       0.0         1
+     64    4160         7       0.0         1
+     65    4224         7       0.0         1
+     66    4288         7       0.0         1
+     67    4352         7       0.0         1
+     68    4416         7       0.0         1
+     69    4480         7       0.0         1
+     70    4544         7       0.0         1
+     71    4608         7       0.0         1
+     72    4672         7       0.0         1
+     73    4736         7       0.0         1
+     74    4800         7       0.0         1
+     75    4864         7       0.0         1
+     76    4928         7       0.0         1
+     77    4992         7       0.0         1
+     78    5056         7       0.0         1
+     79    5120         7       0.0         1
+     80    5184         7       0.0         1
+     81    5248         7       0.0         1
+     82    5312         7       0.0         1
+     83    5376         7       0.0         1
+     84    5440         7       0.0         1
+     85    5504         7       0.0         1
+     86    5568         7       0.0         1
+     87    5632         7       0.0         1
+     88    5696         7       0.0         1
+     89    5760         7       0.0         1
+     90    5824         7       0.0         1
+     91    5888         7       0.0         1
+     92    5952         7       0.0         1
+     93    6016         7       0.0         1
+     94    6080         7       0.0         1
+     95    6144         7       0.0         1
+     96    6208         7       0.0         1
+     97    6272         7       0.0         1
+     98    6336         7       0.0         1
+     99    6400         7       0.0         1
+    100    6464         7       0.0         1
+    101    6528         7       0.0         1
+    102    6592         7       0.0         1
+    103    6656         7       0.0         1
+    104    6720         7       0.0         1
+    105    6784         7       0.0         1
+    106    6848         7       0.0         1
+    107    6912         7       0.0         1
+    108    6976         7       0.0         1
+    109    7040         7       0.0         1
+    110    7104         7       0.0         1
+    111    7168         7       0.0         1
+    112    7232         7       0.0         1
+    113    7296         7       0.0         1
+    114    7360         7       0.0         1
+    115    7424         7       0.0         1
+    116    7488         7       0.0         1
+    117    7552         7       0.0         1
+    118    7616         7       0.0         1
+    119    7680         7       0.0         1
+    120    7744         7       0.0         1
+    121    7808         7       0.0         1
+    122    7872         7       0.0         1
+    123    7936         7       0.0         1
+    124    8000         7       0.0         1
+    125    8064         7       0.0         1
+    126    8128         7       0.0         1
+    127    8192         7       0.0         1
+    128    8256         7       0.0         1
+    129    8320         7       0.0         1
+    130    8384         7       0.0         1
+    131    8448         7       0.0         1
+    132    8512         7       0.0         1
+    133    8576         7       0.0         1
+    134    8640         7       0.0         1
+    135    8704         7       0.0         1
+    136    8768         7       0.0         1
+    137    8832         7       0.0         1
+    138    8896         7       0.0         1
+    139    8960         7       0.0         1
+    140    9024         7       0.0         1
+    141    9088         7       0.0         1
+    142    9152         7       0.0         1
+    143    9216         7       0.0         1
+    144    9280         7       0.0         1
+    145    9344         7       0.0         1
+    146    9408         7       0.0         1
+    147    9472         7       0.0         1
+    148    9536         7       0.0         1
+    149    9600         7       0.0         1
+    150    9664         7       0.0         1
+    151    9728         7       0.0         1
+    152    9792         7       0.0         1
+    153    9856         7       0.0         1
+    154    9920         7       0.0         1
+    155    9984         7       0.0         1
+    156   10000         7       0.0         1
+
+---- /home/c0pson/Documents/Studies/Inżynierka/examples/buggy_target.py::days_until_restocked ----
+status: FAIL  executions: 300  generations: 5  coverage: 11  duration: 1.332s
+time limit:   0.05s
+return type:  int
+findings: 0 crashes, 1 timeout, 0 invalid returns, 0 warnings
+
+[timeout 1] Timeout: execution exceeded the time limit of 0.05 s
+  location:   /home/c0pson/Documents/Studies/Inżynierka/examples/buggy_target.py:227
+  first seen: generation 0, execution 6
+  hits:       26
+  input:
+    stock = -66
+    delivery = 0
+
+  progress:
+    gen   execs  coverage      best  findings
+      0      64        11     100.0         1
+      1     128        11       0.0         1
+      2     192        11       0.0         1
+      3     256        11       0.0         1
+      4     300        11       0.0         1
+
+==== Summary ====
+targets:    12
+executions: 23300
+crashes:    10
+timeouts:   1
+returns:    1
+warnings:   2
+errors:     0
