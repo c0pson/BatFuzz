@@ -81,6 +81,7 @@ class TestFR1Decorator:
             ({"minimize": -1}, ValueError),
             ({"minimize": True}, TypeError),
             ({"types": (int, 3)}, TypeError),
+            ({"types": (int | str, "bytes")}, TypeError),
         ],
     )
     def test_rejects_invalid_parameters(self, options: dict[str, object], error: type[Exception]) -> None:
@@ -102,6 +103,15 @@ class TestFR1Decorator:
             seed: Random seed of the run.
         """
         report = run(targets.untyped, seed)
+        assert [(f.kind, f.category) for f in report.findings] == [("crash", "TypeError")]
+
+    def test_types_argument_accepts_union(self, seed: int) -> None:
+        """A union given as ``types`` fuzzes the parameter with every member type.
+
+        Args:
+            seed: Random seed of the run.
+        """
+        report = run(targets.untyped_union, seed)
         assert [(f.kind, f.category) for f in report.findings] == [("crash", "TypeError")]
 
 
@@ -284,6 +294,27 @@ class TestFR4Detection:
     def test_return_check_can_be_disabled(self) -> None:
         """With ``check_return=False`` the same function is OK."""
         assert run(targets.wrong_return_unchecked).findings == []
+
+    def test_union_finds_bug_of_every_member(self, seed: int) -> None:
+        """Both member types of a union are fuzzed in one run, finding the bug of each.
+
+        Args:
+            seed: Random seed of the run.
+        """
+        assert sorted(f.category for f in run(targets.lookup, seed).findings) == ["IndexError", "KeyError"]
+
+    def test_union_seed_is_accepted(self) -> None:
+        """A seed for a union parameter may hold any member type."""
+        @fuzz(iterations=20, seeds=[{"key": "abc", "default": None}, {"key": 5, "default": b""}])
+        def seeded(key: int | str, default: bytes | None) -> None:
+            """Do nothing.
+
+            Args:
+                key: Any integer or string.
+                default: Any bytes or ``None``.
+            """
+
+        assert run(seeded).findings == []
 
     def test_custom_gene_finds_bug(self, seed: int) -> None:
         """A user-defined gene generates values that reach the bug.

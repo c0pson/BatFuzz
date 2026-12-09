@@ -7,12 +7,12 @@ import math
 
 import pytest
 
-from batfuzz.genes import BoolGene, ByteArrayGene, BytesGene, ComplexGene, FloatGene, Gene, IntGene, StrGene
+from batfuzz.genes import BoolGene, ByteArrayGene, BytesGene, ComplexGene, FloatGene, Gene, IntGene, NoneGene, StrGene, UnionGene
 from batfuzz.genome import Genome
 from batfuzz.limits import parse_size
 from batfuzz.minimize import minimize
 
-GENES: tuple[type[Gene[Any]], ...] = (IntGene, FloatGene, ComplexGene, BoolGene, StrGene, BytesGene, ByteArrayGene)
+GENES: tuple[type[Gene[Any]], ...] = (IntGene, FloatGene, ComplexGene, BoolGene, StrGene, BytesGene, ByteArrayGene, NoneGene)
 """Every built-in gene class."""
 
 
@@ -167,3 +167,51 @@ def test_parse_size(text: int | str, expected: int) -> None:
         expected: The size in bytes.
     """
     assert parse_size(text) == expected
+
+
+def test_union_lookup_flattens_and_caches() -> None:
+    """Equal unions give one class, nested unions and aliases are flattened."""
+    type Number = int | float
+    union = Gene.for_type(int | float | None)
+    assert issubclass(union, UnionGene)
+    assert union.options == (IntGene, FloatGene, NoneGene)
+    assert Gene.for_type(Number | None) is union
+    assert Gene.for_type(int | int) is IntGene
+    assert union.__name__ == "UnionGene[int | float | None]"
+
+
+def test_union_generates_every_member_type() -> None:
+    """Random values, mutations and crossover cover all members and keep the inner gene in sync."""
+    union = Gene.for_type(int | str | bytes)
+    rng = Random(2)
+    seen: set[type] = set()
+    gene = union.random(rng)
+    for _ in range(1000):
+        gene = gene.mutate(rng) if rng.random() < 0.7 else gene.crossover(union.random(rng), rng)
+        assert type(gene) is union
+        assert gene.value is gene.inner.value
+        assert type(gene.value) is type(gene.inner).py_type
+        seen.add(type(gene.value))
+    assert seen == {int, str, bytes}
+
+
+def test_union_shrink_keeps_member_type() -> None:
+    """Minimizing a union value never switches to another member type."""
+    union = Gene.for_type(int | str)
+    candidates = list(union.from_value("hello").shrink())
+    assert candidates
+    assert all(type(c.value) is str for c in candidates)
+
+
+def test_union_from_value_prefers_exact_type() -> None:
+    """Seeds are stored in the gene of their exact type, falling back to subclasses."""
+    assert type(Gene.for_type(int | bool).from_value(True).inner) is BoolGene
+    assert type(Gene.for_type(int | str).from_value(True).inner) is IntGene
+    with pytest.raises(ValueError, match="does not match"):
+        Gene.for_type(int | str).from_value(b"x")
+
+
+def test_union_with_unregistered_member_is_rejected() -> None:
+    """A union is supported only when every member has a gene."""
+    with pytest.raises(KeyError):
+        Gene.for_type(int | list[int])

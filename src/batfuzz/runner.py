@@ -6,13 +6,13 @@ others, and reports the results in the terminal and in a log file as soon
 as every target finishes.
 """
 
-from collections import deque
 from concurrent.futures import FIRST_COMPLETED, Future, ProcessPoolExecutor, wait
 from concurrent.futures.process import BrokenProcessPool
-from contextlib import nullcontext
 from multiprocessing.context import BaseContext
-from pathlib import Path
+from contextlib import nullcontext
+from collections import deque
 import multiprocessing as mp
+from pathlib import Path
 import os
 
 from batfuzz.discovery import collect_files, load_file

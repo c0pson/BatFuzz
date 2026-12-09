@@ -294,3 +294,38 @@ def interrupted(x: int) -> None:
         KeyboardInterrupt: Always.
     """
     raise KeyboardInterrupt
+
+
+type Key = int | str
+"""A ``type`` alias of a union, fuzzed with integers and strings."""
+
+
+@fuzz(iterations=300)
+def lookup(key: Key, default: bytes | None) -> None:
+    """Fail differently for each member type of the union parameter.
+
+    Args:
+        key: An integer or string key.
+        default: Unused, present so a second, ``Optional`` union is fuzzed.
+
+    Raises:
+        KeyError: If ``key`` is a string.
+        IndexError: If ``key`` is a negative integer.
+    """
+    if isinstance(key, str):
+        raise KeyError(key)
+    if key < 0:
+        raise IndexError(key)
+
+
+@fuzz(iterations=100, types=int | str)
+def untyped_union(a):
+    """Fail only for strings, fuzzed through a union given in ``types``.
+
+    Args:
+        a: An integer or string.
+
+    Raises:
+        TypeError: If ``a`` is a string.
+    """
+    return a + 1

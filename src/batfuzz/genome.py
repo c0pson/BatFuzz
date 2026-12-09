@@ -20,7 +20,7 @@ type Schema = dict[str, type[Gene[Any]]]
 """Mapping of parameter names to the gene classes generating their values."""
 
 
-def schema_of(func: Callable[..., Any], types: tuple[type, ...] | None = None) -> Schema:
+def schema_of(func: Callable[..., Any], types: tuple[Any, ...] | None = None) -> Schema:
     """Build the schema of a function from its signature and type hints.
 
     Decorator wrappers are unwrapped first. Parameters are processed in
@@ -33,6 +33,9 @@ def schema_of(func: Callable[..., Any], types: tuple[type, ...] | None = None) -
     With ``types``, the type hints are ignored: the types are assigned to
     the remaining parameters one by one, in declaration order, so every
     parameter is fuzzed, including untyped ones and ones with a default.
+
+    A type hint or explicit type may also be a union such as ``int | str``
+    or a ``type`` alias of one, see ``Gene.for_type``.
 
     Args:
         func: The function to fuzz.
@@ -77,7 +80,7 @@ def schema_of(func: Callable[..., Any], types: tuple[type, ...] | None = None) -
         try:
             schema[name] = Gene.for_type(tp)
         except (KeyError, TypeError):
-            raise TypeError(f"{func.__qualname__}: no gene registered for type {tp!r} of parameter {name!r}; subclass Gene with py_type = {tp!r} to support it") from None
+            raise TypeError(f"{func.__qualname__}: no gene registered for type {tp!r} of parameter {name!r}; subclass Gene with py_type set to the type (or to each member of a union) to support it") from None
     return schema
 
 
@@ -109,7 +112,8 @@ class Genome:
         """Create a genome from user provided argument values.
 
         Used to load seed inputs into the initial population. Values are
-        wrapped in the gene class of their parameter as they are.
+        wrapped in the gene class of their parameter by ``Gene.from_value``,
+        which for a union picks the member matching the value's type.
 
         Args:
             schema: The schema of the target function.
@@ -121,7 +125,8 @@ class Genome:
 
         Raises:
             ValueError: If a parameter of the schema is missing from
-                ``values`` or ``values`` contains an unknown parameter.
+                ``values``, ``values`` contains an unknown parameter, or a
+                value matches no member of its parameter's union type.
         """
         missing = schema.keys() - values.keys()
         unknown = values.keys() - schema.keys()
@@ -129,7 +134,7 @@ class Genome:
             raise ValueError(
                 f"seed does not match the schema: missing {sorted(missing)}, unknown {sorted(unknown)}"
             )
-        return cls({name: gene(values[name]) for name, gene in schema.items()})
+        return cls({name: gene.from_value(values[name]) for name, gene in schema.items()})
 
     def mutate(self, rng: Random, rate: float) -> Self:
         """Create a copy of the genome with some genes mutated.

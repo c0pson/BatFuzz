@@ -12,14 +12,19 @@ finding.
 Concrete genes register themselves for their ``py_type``, so the gene
 for a type hint can be found with ``Gene.for_type(int)``. Users can add
 support for their own data types by subclassing ``Gene`` and setting
-``py_type``.
+``py_type``. Unions of supported types, such as ``int | str`` or
+``bytes | None``, and ``type`` aliases of them are supported without
+registration: ``Gene.for_type`` builds a ``UnionGene`` combining the genes
+of all members.
 """
 
 from collections.abc import Callable, Iterator
-from typing import Any, ClassVar, Self
+from typing import Any, ClassVar, Self, TypeAliasType
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from random import Random
+from types import NoneType, UnionType
+import functools
 import struct
 import math
 import sys
@@ -60,19 +65,49 @@ class Gene[T](ABC):
             Gene._by_type[cls.py_type] = cls
 
     @classmethod
-    def for_type(cls, tp: type) -> type[Gene[Any]]:
-        """Return the gene class registered for a Python type.
+    def for_type(cls, tp: Any) -> type[Gene[Any]]:
+        """Return the gene class generating values for a type hint.
+
+        A ``type`` alias (``type Number = int | float``) is resolved to its
+        value and ``None`` is treated as ``NoneType``. A union such as
+        ``int | str`` or ``Optional[bytes]`` gives a ``UnionGene`` subclass
+        built from the genes of its members, see ``UnionGene.of``. Any other
+        hint must be a type with a registered gene. The lookup happens every
+        time, so a gene registered later is used by unions built afterwards.
 
         Args:
-            tp: The type taken from a type hint, for example ``int``.
+            tp: The type hint, for example ``int`` or ``int | str``.
 
         Returns:
             type[Gene[Any]]: The gene class that generates values of ``tp``.
 
         Raises:
-            KeyError: If no gene is registered for ``tp``.
+            KeyError: If no gene is registered for ``tp`` or for a member of
+                the union.
         """
+        while isinstance(tp, TypeAliasType):
+            tp = tp.__value__
+        if tp is None:
+            tp = NoneType
+        if isinstance(tp, UnionType):
+            return UnionGene.of(tuple(cls.for_type(member) for member in tp.__args__))
         return cls._by_type[tp]
+
+    @classmethod
+    def from_value(cls, value: Any) -> Self:
+        """Wrap a user provided value, such as a seed, in a gene.
+
+        The default implementation stores the value as it is. Genes whose
+        stored data differs from the plain value, such as ``UnionGene``,
+        override this method.
+
+        Args:
+            value: The argument value.
+
+        Returns:
+            Self: A gene holding ``value``.
+        """
+        return cls(value)
 
     @classmethod
     @abstractmethod
@@ -900,3 +935,209 @@ class ByteArrayGene(Gene[bytearray]):
             Iterator[Self]: Genes with simpler byte arrays.
         """
         return (type(self)(v) for v in _shrink_seq(self.value, bytearray(1)))
+
+
+@dataclass(frozen=True)
+class NoneGene(Gene[None]):
+    """Gene for ``None``, used mainly as the ``None`` member of ``X | None``."""
+    py_type = NoneType
+
+    @classmethod
+    def random(cls, rng: Random) -> Self:
+        """Create a gene holding ``None``.
+
+        Args:
+            rng: Random number generator, unused.
+
+        Returns:
+            Self: A gene with ``None``.
+        """
+        return cls(None)
+
+    def mutate(self, rng: Random) -> Self:
+        """Return the gene itself, because ``None`` has no other value.
+
+        Args:
+            rng: Random number generator, unused.
+
+        Returns:
+            Self: This gene.
+        """
+        return self
+
+
+@dataclass(frozen=True)
+class UnionGene(Gene[Any]):
+    """Gene for a union of types, such as ``int | str``.
+
+    Every gene holds a value of exactly one member of the union, together
+    with the gene of that member, so the member type is part of the input
+    and evolves with it. Individuals of one population can therefore hold
+    different member types at the same time, and selection keeps the types
+    that reach new code or trigger new problems. A concrete union gene is a
+    subclass created by ``UnionGene.of`` with ``options`` set. It has no
+    ``py_type`` and is never registered.
+
+    Attributes:
+        value: The value of the chosen member, passed to the fuzzed function.
+        inner: The gene of the chosen member, which generates ``value``.
+        options: Gene classes of the union members, in the order of the hint.
+    """
+    inner: Gene[Any]
+    options: ClassVar[tuple[type[Gene[Any]], ...]] = ()
+
+    SWITCH_RATE: ClassVar[float] = 0.1
+    """Probability that a mutation replaces the value by a random value of another member."""
+
+    @classmethod
+    def of(cls, options: tuple[type[Gene[Any]], ...]) -> type[Gene[Any]]:
+        """Return the gene class for a union of the given member genes.
+
+        Nested unions are flattened and duplicate members removed, keeping the
+        first occurrence. A union of a single gene gives that gene itself.
+        Classes are cached, so the same members always give the same class.
+
+        Args:
+            options: Gene classes of the union members.
+
+        Returns:
+            type[Gene[Any]]: A ``UnionGene`` subclass with ``options`` set,
+            or the only member gene.
+        """
+        flat: list[type[Gene[Any]]] = []
+        for option in options:
+            for member in option.options if issubclass(option, UnionGene) else (option,):
+                if member not in flat:
+                    flat.append(member)
+        if len(flat) == 1:
+            return flat[0]
+        return _union_class(tuple(flat))
+
+    @classmethod
+    def wrap(cls, inner: Gene[Any]) -> Self:
+        """Create a union gene holding the value of a member gene.
+
+        Args:
+            inner: A gene of one of the ``options``.
+
+        Returns:
+            Self: A union gene with ``inner`` and its value.
+        """
+        return cls(inner.value, inner)
+
+    @classmethod
+    def random(cls, rng: Random) -> Self:
+        """Create a gene with a random value of a uniformly chosen member.
+
+        Args:
+            rng: Random number generator.
+
+        Returns:
+            Self: A new gene with a random value of a random member type.
+        """
+        return cls.wrap(rng.choice(cls.options).random(rng))
+
+    @classmethod
+    def from_value(cls, value: Any) -> Self:
+        """Wrap a user provided value in the gene of its member type.
+
+        The member whose ``py_type`` is exactly the type of ``value`` is
+        preferred, otherwise the first member the value is an instance of
+        is used, so ``True`` is stored as ``bool`` in ``int | bool``.
+
+        Args:
+            value: The argument value.
+
+        Returns:
+            Self: A union gene holding ``value``.
+
+        Raises:
+            ValueError: If ``value`` is not an instance of any member type.
+        """
+        for exact in (True, False):
+            for option in cls.options:
+                tp = getattr(option, "py_type", None)
+                if tp is None:
+                    continue
+                if (type(value) is tp) if exact else isinstance(value, tp):
+                    return cls.wrap(option.from_value(value))
+        raise ValueError(f"{value!r} does not match any type of {cls.__name__}")
+
+    def mutate(self, rng: Random) -> Self:
+        """Create a gene with a mutated value.
+
+        With probability ``SWITCH_RATE`` the value is replaced by a random
+        value of a different, uniformly chosen member. Otherwise the value is
+        mutated by the gene of its current member.
+
+        Args:
+            rng: Random number generator.
+
+        Returns:
+            Self: A new gene with the mutated value.
+        """
+        if rng.random() < self.SWITCH_RATE:
+            others = [option for option in self.options if option is not type(self.inner)]
+            return self.wrap(rng.choice(others).random(rng))
+        return self.wrap(self.inner.mutate(rng))
+
+    def crossover(self, other: Self, rng: Random) -> Self:
+        """Combine with the gene of another parent.
+
+        When both parents hold the same member type, their values are
+        combined by that member's ``crossover``, so strings are still
+        spliced. Otherwise one of the parents is picked with equal
+        probability.
+
+        Args:
+            other: The gene of the other parent.
+            rng: Random number generator.
+
+        Returns:
+            Self: The gene inherited by the child.
+        """
+        if type(self.inner) is type(other.inner):
+            return self.wrap(self.inner.crossover(other.inner, rng))
+        return self if rng.random() < 0.5 else other
+
+    def shrink(self) -> Iterator[Self]:
+        """Propose the simpler values of the current member, see ``Gene.shrink``.
+
+        The member type is kept, so a finding that depends on the type is
+        never lost.
+
+        Returns:
+            Iterator[Self]: Genes with simpler values of the same member type.
+        """
+        return (self.wrap(candidate) for candidate in self.inner.shrink())
+
+
+def _describe_gene(gene: type[Gene[Any]]) -> str:
+    """Return the name of the type a gene generates, for union class names.
+
+    Args:
+        gene: A member gene class.
+
+    Returns:
+        str: The name of ``py_type`` (``"None"`` for ``NoneType``), or the
+        name of the gene class when it has no ``py_type``.
+    """
+    tp = getattr(gene, "py_type", None)
+    if tp is None:
+        return gene.__name__
+    return "None" if tp is NoneType else tp.__qualname__
+
+
+@functools.cache
+def _union_class(options: tuple[type[Gene[Any]], ...]) -> type[UnionGene]:
+    """Create the ``UnionGene`` subclass for flattened, distinct member genes.
+
+    Args:
+        options: Gene classes of the union members, at least two.
+
+    Returns:
+        type[UnionGene]: A subclass of ``UnionGene`` with ``options`` set,
+        named after the union, for example ``UnionGene[int | str]``.
+    """
+    name = f"UnionGene[{' | '.join(_describe_gene(option) for option in options)}]"
+    return type(UnionGene)(name, (UnionGene,), {"options": options, "__module__": __name__, "__qualname__": name})
