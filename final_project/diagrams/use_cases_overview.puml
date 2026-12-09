@@ -1,0 +1,30 @@
+@startuml use_cases_overview
+left to right direction
+skinparam shadowing false
+
+actor "User" as User
+actor "Advanced User" as Adv
+actor "CI/CD Pipeline" as CI <<system>>
+
+Adv -|> User
+
+rectangle "BatFuzz" {
+  usecase "Mark function with\n@fuzz decorator" as Mark
+  usecase "Configure target\n(iterations, seeds,\nlimits, return check)" as Conf
+  usecase "Run fuzzing\nfrom command line" as Run
+  usecase "Review console\nsummary" as Sum
+  usecase "Inspect log file" as Log
+  usecase "Reproduce run\nwith fixed seed" as Seed
+  usecase "Extend supported\ndata types" as Ext
+}
+
+User --> Mark
+User --> Run
+User --> Sum
+User --> Log
+Adv --> Ext
+CI --> Run
+
+Conf .up.> Mark : <<extend>>
+Seed .up.> Run : <<extend>>
+@enduml
