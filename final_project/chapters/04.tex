@@ -60,7 +60,7 @@ The installation can be verified with the command shown in Figure~\ref{fig:insta
 \centering
 \begin{lstlisting}[style=shell]
 $ python -c "import batfuzz; print(batfuzz.__version__)"
-0.1.0
+0.1.1
 \end{lstlisting}
 \caption{Verifying the installation.}
 \label{fig:install:verify}
@@ -159,7 +159,7 @@ User can inspect what additional arguments can be provided by running the comman
 \centering
 \begin{lstlisting}[style=shell]
 $ batfuzz -h
-usage: batfuzz [-h] [-w WORKERS] [-n ITERATIONS] [-s SEED] [-l LOG] [--no-log] paths [paths ...]
+usage: batfuzz [-h] [-V] [-w WORKERS] [-n ITERATIONS] [-s SEED] [-l LOG] [--no-log] paths [paths ...]
 
 Fuzz Python functions decorated with @fuzz using genetic input generation.
 
@@ -168,6 +168,7 @@ positional arguments:
 
 options:
   -h, --help            show this help message and exit
+  -V, --version         show the installed version and exit
   -w, --workers WORKERS
                         parallel workers (default: number of CPUs)
   -n, --iterations ITERATIONS
@@ -178,6 +179,18 @@ options:
 \end{lstlisting}
 \caption{Command line options of \textit{BatFuzz} listed by \texttt{batfuzz -h}.}
 \label{fig:usage-example-cli-help}
+\end{figure}
+
+The \verb|-V| (\verb|--version|) argument prints the installed version of \textit{BatFuzz} and exits without fuzzing, as shown in Figure~\ref{fig:usage-example-cli-version}. The version is read from the metadata of the installed package, so it matches the release installed from PyPI.
+
+\begin{figure}[H]
+\centering
+\begin{lstlisting}[style=shell]
+$ batfuzz --version
+batfuzz 0.1.1
+\end{lstlisting}
+\caption{Checking the installed version of \textit{BatFuzz}.}
+\label{fig:usage-example-cli-version}
 \end{figure}
 
 \flushbottom

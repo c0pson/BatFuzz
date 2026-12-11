@@ -24,9 +24,11 @@ Best-known python fuzzers are:
     \item \textbf{Frelatage} is a coverage-based Python fuzzing library which can be used to fuzz python code~\cite{noauthor_rog3rsm1thfrelatage_nodate}. This fuzzer purely depends on how user defines what and how to test. It needs specific starting values and types of the arguments passed to each function. This narrows the coverage of the code-base.
 \end{itemize}
 
+Hypothesis is not a fuzzer, but it is worth mentioning, as it is the best-known python library for property-based testing~\cite{maciver_hypothesis_2019}. Instead of writing single examples, user describes what kind of inputs the function accepts and which properties have to hold for all of them. Hypothesis then generates many inputs and when one of them fails, it shrinks it to the simplest input that still fails. Inputs can also be created from type hints with the \texttt{from\_type} strategy, so its output is made of Python objects as well. The difference is in the goal. Hypothesis runs as part of the unit tests, each test has to be written by the user with its own assertions, and generated inputs are not guided by the coverage of the code. BatFuzz needs only the decorator and no assertions, it looks for crashes, warnings and wrong return types by itself, and uses coverage together with genetic algorithm to reach deeper parts of the code.
+
 \section{Positioning of the thesis}
 
-All mentioned fuzzers use technique that purely relies on flipping bits. For the results to be usable and understandable for a human, output of the fuzzer has to be manually converted from raw bytes to Python objects. Giving the fuzzer native support for type-hint-based input generation will create structured and easy-to-use output, without any need for manual work or automated conversions that are prone to errors.
+All mentioned fuzzers create new inputs using technique that purely relies on flipping bits. Frelatage uses genetic algorithm, but only to choose which inputs are kept; the inputs themselves are still mutated bit by bit. For the results to be usable and understandable for a human, output of the fuzzer has to be manually converted from raw bytes to Python objects. Giving the fuzzer native support for type-hint-based input generation will create structured and easy-to-use output, without any need for manual work or automated conversions that are prone to errors.
 
 Unlike Atheris, BatFuzz will observe program behavior during the execution of the python code. This gives an advantage over the ahead-of-time processed bytecode, by allowing user to provide additional rules for the fuzzer, such as: 
 
@@ -40,8 +42,7 @@ Another important component for BatFuzz is simplicity. Each existing solution re
 
 There are mature ideas that can be reused from the mentioned tools. From Atheris, the mechanism of capturing exceptions can be reused, as one of the hints for the fuzzer that program behaved unexpectedly. The idea behind PythonFuzz is closest to the idea of BatFuzz, as it purely relied on python, was lightweight, and compatible with any device that was able to run python. Frelatage is using genetic algorithm to create better and better inputs for the tested part of the code. The final goal of this thesis is to provide such structure of the python library that will not only provide easy-to-use tool but also allow advanced user to create artificial data types that will be possible to fuzz without modifying the source code of this library.
 
+\section{Genetic Algorithms}
+
 % TODO: add background section on genetic algorithms
 % TODO: "Fuzzing fundamentals" has no citations - I do not know about this one ???
-% TODO: It says all mentioned fuzzers rely on bit flipping, but also that Frelatage uses a genetic algorithm. That contradicts itself.
-
-% TODO: Hypothesis (property-based testing, also type-driven) isn't in "Existing solutions", and an examiner may ask about it.
