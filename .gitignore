@@ -11,3 +11,4 @@ missfont.log
 batfuzz.log
 __pycache__/
 .pytest_cache/
+*.xcf
