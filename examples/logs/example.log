@@ -1,20 +1,154 @@
-==== BatFuzz run 2026-12-02 11:04:24 ====
-paths:      ../examples/
+==== BatFuzz run 2026-12-11 08:07:26 ====
+paths:      .
 workers:    auto
 iterations: per target
 seed:       random
 
----- /home/c0pson/Documents/Studies/Inżynierka/examples/buggy_target.py::legacy_tax ----
-status: WARN  executions: 1000  generations: 16  coverage: 6  duration: 0.053s
+---- buggy_target.py::items_per_box ----
+status: FAIL  executions: 1000  generations: 16  coverage: 5  duration: 0.061s
+return type:  int
+minimization: 15 executions
+findings: 0 crashes, 0 timeouts, 1 invalid return, 0 warnings
+
+[return 1] InvalidReturnType: expected int, got float (0.0)
+  location:   /home/c0pson/Documents/Studies/Inżynierka/examples/buggy_target.py:232
+  first seen: generation 0, execution 1
+  hits:       543
+  input (minimized):
+    items = 0
+    boxes = 1
+  original input:
+    items = -63
+    boxes = 49
+
+  progress:
+    gen   execs  coverage      best  findings
+      0      64         5     103.0         1
+      1     128         5       0.0         1
+      2     192         5       0.0         1
+      3     256         5       0.0         1
+      4     320         5       0.0         1
+      5     384         5       0.0         1
+      6     448         5       0.0         1
+      7     512         5       0.0         1
+      8     576         5       0.0         1
+      9     640         5       0.0         1
+     10     704         5       0.0         1
+     11     768         5       0.0         1
+     12     832         5       0.0         1
+     13     896         5       0.0         1
+     14     960         5       0.0         1
+     15    1000         5       0.0         1
+
+---- buggy_target.py::apply_discount ----
+status: FAIL  executions: 1000  generations: 16  coverage: 6  duration: 0.090s
+return type:  int
+minimization: 274 executions
+findings: 2 crashes, 0 timeouts, 0 invalid returns, 1 warning
+
+[warning 1] RuntimeWarning: negative discount increases the price
+  location:   /home/c0pson/Documents/Studies/Inżynierka/examples/buggy_target.py:34
+  first seen: generation 0, execution 1
+  hits:       452
+  input (minimized):
+    price = 0.0
+    percent = -1
+  original input:
+    price = -162.32852233305903
+    percent = -143408107870075681969894162
+
+[crash 2] ValueError: cannot convert float NaN to integer
+  location:   /home/c0pson/Documents/Studies/Inżynierka/examples/buggy_target.py:36
+  first seen: generation 0, execution 24
+  hits:       102
+  input (minimized):
+    price = nan
+    percent = 0
+  original input:
+    price = nan
+    percent = 9997156432571300429975019662038327
+
+[crash 3] OverflowError: cannot convert float infinity to integer
+  location:   /home/c0pson/Documents/Studies/Inżynierka/examples/buggy_target.py:36
+  first seen: generation 1, execution 68
+  hits:       89
+  input (minimized):
+    price = 1.7976931348623157e+308
+    percent = 0
+  original input:
+    price = -1.7976931348623157e+308
+    percent = -143408107870075681969894162
+
+  progress:
+    gen   execs  coverage      best  findings
+      0      64         6     100.0         2
+      1     128         6     100.0         3
+      2     192         6       0.0         3
+      3     256         6       0.0         3
+      4     320         6       0.0         3
+      5     384         6       0.0         3
+      6     448         6       0.0         3
+      7     512         6       0.0         3
+      8     576         6       0.0         3
+      9     640         6       0.0         3
+     10     704         6       0.0         3
+     11     768         6       0.0         3
+     12     832         6       0.0         3
+     13     896         6       0.0         3
+     14     960         6       0.0         3
+     15    1000         6       0.0         3
+
+---- buggy_target.py::seat_label ----
+status: FAIL  executions: 1000  generations: 16  coverage: 10  duration: 0.066s
+return type:  str
+minimization: 5 executions
+findings: 1 crash, 0 timeouts, 0 invalid returns, 0 warnings
+
+[crash 1] IndexError: string index out of range
+  location:   /home/c0pson/Documents/Studies/Inżynierka/examples/buggy_target.py:106
+  first seen: generation 3, execution 218
+  hits:       37
+  input (minimized):
+    row = 0
+    seat = 'H'
+  original input:
+    row = 527757170034245
+    seat = 'H'
+
+  progress:
+    gen   execs  coverage      best  findings
+      0      64         5       3.0         0
+      1     128         5       0.0         0
+      2     192         9       4.0         0
+      3     256         9     100.0         1
+      4     320        10       1.0         1
+      5     384        10       0.0         1
+      6     448        10       0.0         1
+      7     512        10       0.0         1
+      8     576        10       0.0         1
+      9     640        10       0.0         1
+     10     704        10       0.0         1
+     11     768        10       0.0         1
+     12     832        10       0.0         1
+     13     896        10       0.0         1
+     14     960        10       0.0         1
+     15    1000        10       0.0         1
+
+---- buggy_target.py::legacy_tax ----
+status: WARN  executions: 1000  generations: 16  coverage: 6  duration: 0.070s
 return type:  float
+minimization: 3 executions
 findings: 0 crashes, 0 timeouts, 0 invalid returns, 1 warning
 
 [warning 1] DeprecationWarning: legacy tax tables are deprecated
   location:   /home/c0pson/Documents/Studies/Inżynierka/examples/buggy_target.py:180
-  first seen: generation 0, execution 9
-  hits:       512
-  input:
-    amount = -4.2964368012490704e-268
+  first seen: generation 0, execution 2
+  hits:       497
+  input (minimized):
+    amount = 0.0
+    legacy = True
+  original input:
+    amount = -82.99564318286934
     legacy = True
 
   progress:
@@ -36,98 +170,39 @@ findings: 0 crashes, 0 timeouts, 0 invalid returns, 1 warning
      14     960         6       0.0         1
      15    1000         6       0.0         1
 
----- /home/c0pson/Documents/Studies/Inżynierka/examples/buggy_target.py::seat_label ----
-status: FAIL  executions: 1000  generations: 16  coverage: 10  duration: 0.060s
-return type:  str
-findings: 1 crash, 0 timeouts, 0 invalid returns, 0 warnings
-
-[crash 1] IndexError: string index out of range
-  location:   /home/c0pson/Documents/Studies/Inżynierka/examples/buggy_target.py:106
-  first seen: generation 3, execution 228
-  hits:       24
-  input:
-    row = 139150624639
-    seat = 'Ꮞ'
-
-  progress:
-    gen   execs  coverage      best  findings
-      0      64        10       4.0         0
-      1     128        10       0.0         0
-      2     192        10       0.0         0
-      3     256        10     100.0         1
-      4     320        10       0.0         1
-      5     384        10       0.0         1
-      6     448        10       0.0         1
-      7     512        10       0.0         1
-      8     576        10       0.0         1
-      9     640        10       0.0         1
-     10     704        10       0.0         1
-     11     768        10       0.0         1
-     12     832        10       0.0         1
-     13     896        10       0.0         1
-     14     960        10       0.0         1
-     15    1000        10       0.0         1
-
----- /home/c0pson/Documents/Studies/Inżynierka/examples/buggy_target.py::items_per_box ----
-status: FAIL  executions: 1000  generations: 16  coverage: 5  duration: 0.049s
-return type:  int
-findings: 0 crashes, 0 timeouts, 1 invalid return, 0 warnings
-
-[return 1] InvalidReturnType: expected int, got float (-4.8)
-  location:   /home/c0pson/Documents/Studies/Inżynierka/examples/buggy_target.py:232
-  first seen: generation 0, execution 2
-  hits:       560
-  input:
-    items = -96
-    boxes = 20
-
-  progress:
-    gen   execs  coverage      best  findings
-      0      64         5     102.0         1
-      1     128         5       0.0         1
-      2     192         5       0.0         1
-      3     256         5       0.0         1
-      4     320         5       0.0         1
-      5     384         5       0.0         1
-      6     448         5       0.0         1
-      7     512         5       0.0         1
-      8     576         5       0.0         1
-      9     640         5       0.0         1
-     10     704         5       0.0         1
-     11     768         5       0.0         1
-     12     832         5       0.0         1
-     13     896         5       0.0         1
-     14     960         5       0.0         1
-     15    1000         5       0.0         1
-
----- /home/c0pson/Documents/Studies/Inżynierka/examples/buggy_target.py::decode_packet ----
-status: FAIL  executions: 1000  generations: 16  coverage: 14  duration: 0.073s
+---- buggy_target.py::decode_packet ----
+status: FAIL  executions: 1000  generations: 16  coverage: 14  duration: 0.099s
 return type:  dict[str, object]
+minimization: 98 executions
 findings: 2 crashes, 0 timeouts, 0 invalid returns, 0 warnings
 
-[crash 1] UnicodeDecodeError: 'utf-8' codec can't decode byte 0x8f in position 3: invalid start byte
+[crash 1] UnicodeDecodeError: 'utf-8' codec can't decode byte 0xf5 in position 0: invalid start byte
   location:   /home/c0pson/Documents/Studies/Inżynierka/examples/buggy_target.py:82
-  first seen: generation 1, execution 124
-  hits:       99
-  input:
-    data = b'BF\x01\x05hel\x8flo'
+  first seen: generation 2, execution 145
+  hits:       134
+  input (minimized):
+    data = b'BF\x00\x01\xf5'
+  original input:
+    data = b'BF\x01\xabhello\x14<\x01%\xbd\xff\x00 \xf5!|\xf9#\r"\r\xe8x\x8b\x7f\x80\x1d\xf2\x80,\r\xfey\x18\xdc\n%\xa5EM\x8c\xc2\x80\x81\x7f\x1d\t\xd6\x92\xa6S\xd9\xfe\x7f\x1f\x1b\x01\x00\xf9m\x00V\x8a#~\x9c@b@?\x00'
 
 [crash 2] IndexError: index out of range
   location:   /home/c0pson/Documents/Studies/Inżynierka/examples/buggy_target.py:85
-  first seen: generation 6, execution 426
-  hits:       13
-  input:
-    data = b'BF\x80\xa4o,'
+  first seen: generation 3, execution 238
+  hits:       15
+  input (minimized):
+    data = b'BF\x9c\x00'
+  original input:
+    data = b'BF\x9co'
 
   progress:
     gen   execs  coverage      best  findings
       0      64        12       9.0         0
-      1     128        12     100.0         1
-      2     192        12       0.0         1
-      3     256        12       0.0         1
-      4     320        12       0.0         1
-      5     384        12       0.0         1
-      6     448        14     102.0         2
+      1     128        12       0.0         0
+      2     192        12     100.0         1
+      3     256        14     102.0         2
+      4     320        14       0.0         2
+      5     384        14       0.0         2
+      6     448        14       0.0         2
       7     512        14       0.0         2
       8     576        14       0.0         2
       9     640        14       0.0         2
@@ -138,15 +213,15 @@ findings: 2 crashes, 0 timeouts, 0 invalid returns, 0 warnings
      14     960        14       0.0         2
      15    1000        14       0.0         2
 
----- /home/c0pson/Documents/Studies/Inżynierka/examples/buggy_target.py::median_rating ----
-status: FAIL  executions: 1000  generations: 16  coverage: 2  duration: 0.071s
+---- buggy_target.py::median_rating ----
+status: FAIL  executions: 1000  generations: 16  coverage: 2  duration: 0.083s
 return type:  int
 findings: 1 crash, 0 timeouts, 0 invalid returns, 0 warnings
 
 [crash 1] IndexError: list index out of range
   location:   /home/c0pson/Documents/Studies/Inżynierka/examples/buggy_target.py:144
-  first seen: generation 0, execution 43
-  hits:       22
+  first seen: generation 0, execution 37
+  hits:       19
   input:
     ratings = bytearray(b'')
 
@@ -169,56 +244,8 @@ findings: 1 crash, 0 timeouts, 0 invalid returns, 0 warnings
      14     960         2       0.0         1
      15    1000         2       0.0         1
 
----- /home/c0pson/Documents/Studies/Inżynierka/examples/buggy_target.py::apply_discount ----
-status: FAIL  executions: 1000  generations: 16  coverage: 6  duration: 0.085s
-return type:  int
-findings: 2 crashes, 0 timeouts, 0 invalid returns, 1 warning
-
-[warning 1] RuntimeWarning: negative discount increases the price
-  location:   /home/c0pson/Documents/Studies/Inżynierka/examples/buggy_target.py:34
-  first seen: generation 0, execution 5
-  hits:       327
-  input:
-    price = 3.145908282906999e-306
-    percent = -76
-
-[crash 2] OverflowError: cannot convert float infinity to integer
-  location:   /home/c0pson/Documents/Studies/Inżynierka/examples/buggy_target.py:36
-  first seen: generation 0, execution 12
-  hits:       67
-  input:
-    price = -inf
-    percent = 71
-
-[crash 3] ValueError: cannot convert float NaN to integer
-  location:   /home/c0pson/Documents/Studies/Inżynierka/examples/buggy_target.py:36
-  first seen: generation 0, execution 23
-  hits:       137
-  input:
-    price = nan
-    percent = 65535
-
-  progress:
-    gen   execs  coverage      best  findings
-      0      64         6     100.0         3
-      1     128         6       0.0         3
-      2     192         6       0.0         3
-      3     256         6       0.0         3
-      4     320         6       0.0         3
-      5     384         6       0.0         3
-      6     448         6       0.0         3
-      7     512         6       0.0         3
-      8     576         6       0.0         3
-      9     640         6       0.0         3
-     10     704         6       0.0         3
-     11     768         6       0.0         3
-     12     832         6       0.0         3
-     13     896         6       0.0         3
-     14     960         6       0.0         3
-     15    1000         6       0.0         3
-
----- /home/c0pson/Documents/Studies/Inżynierka/examples/buggy_target.py::format_price ----
-status: OK  executions: 1000  generations: 16  coverage: 5  duration: 0.042s
+---- buggy_target.py::format_price ----
+status: OK  executions: 1000  generations: 16  coverage: 5  duration: 0.050s
 return type:  str
 findings: 0 crashes, 0 timeouts, 0 invalid returns, 0 warnings
 
@@ -241,26 +268,31 @@ findings: 0 crashes, 0 timeouts, 0 invalid returns, 0 warnings
      14     960         5       0.0         0
      15    1000         5       0.0         0
 
----- /home/c0pson/Documents/Studies/Inżynierka/examples/buggy_target.py::checkout ----
-status: FAIL  executions: 2000  generations: 32  coverage: 7  duration: 0.151s
+---- buggy_target.py::checkout ----
+status: FAIL  executions: 2000  generations: 32  coverage: 7  duration: 0.196s
 return type:  bytes
+minimization: 69 executions
 findings: 1 crash, 0 timeouts, 0 invalid returns, 0 warnings
 
 [crash 1] struct.error: 'H' format requires 0 <= number <= 65535
   location:   /home/c0pson/Documents/Studies/Inżynierka/examples/buggy_target.py:127
-  first seen: generation 0, execution 2
-  hits:       650
-  input:
-    total = -inf
-    items = -13794835
+  first seen: generation 0, execution 1
+  hits:       783
+  input (minimized):
+    total = 0.0
+    items = 65536
+    express = True
+  original input:
+    total = -5.446245184774931e+185
+    items = -2147483648
     express = True
 
   progress:
     gen   execs  coverage      best  findings
-      0      64         6     103.0         1
-      1     128         6       0.0         1
-      2     192         6       0.0         1
-      3     256         7       1.0         1
+      0      64         6     104.0         1
+      1     128         7       1.0         1
+      2     192         7       0.0         1
+      3     256         7       0.0         1
       4     320         7       0.0         1
       5     384         7       0.0         1
       6     448         7       0.0         1
@@ -290,84 +322,97 @@ findings: 1 crash, 0 timeouts, 0 invalid returns, 0 warnings
      30    1984         7       0.0         1
      31    2000         7       0.0         1
 
----- /home/c0pson/Documents/Studies/Inżynierka/examples/buggy_target.py::signal_strength ----
-status: FAIL  executions: 3000  generations: 47  coverage: 2  duration: 0.191s
+---- buggy_target.py::signal_strength ----
+status: FAIL  executions: 3000  generations: 47  coverage: 2  duration: 0.222s
 return type:  float
-findings: 1 crash, 0 timeouts, 0 invalid returns, 0 warnings
+minimization: 16 executions
+findings: 2 crashes, 0 timeouts, 0 invalid returns, 0 warnings
 
 [crash 1] ValueError: expected a positive input, got 0.0
   location:   /home/c0pson/Documents/Studies/Inżynierka/examples/buggy_target.py:163
-  first seen: generation 0, execution 32
-  hits:       776
+  first seen: generation 0, execution 3
+  hits:       509
   input:
-    z = (-0+0j)
+    z = 0j
+
+[crash 2] OverflowError: absolute value too large
+  location:   /home/c0pson/Documents/Studies/Inżynierka/examples/buggy_target.py:162
+  first seen: generation 0, execution 10
+  hits:       232
+  input (minimized):
+    z = (1.7976931348623157e+308+1.7976931348623157e+308j)
+  original input:
+    z = (1.7976931348623157e+308-1.7976931348623157e+308j)
 
   progress:
     gen   execs  coverage      best  findings
-      0      64         2     100.0         1
-      1     128         2       0.0         1
-      2     192         2       0.0         1
-      3     256         2       0.0         1
-      4     320         2       0.0         1
-      5     384         2       0.0         1
-      6     448         2       0.0         1
-      7     512         2       0.0         1
-      8     576         2       0.0         1
-      9     640         2       0.0         1
-     10     704         2       0.0         1
-     11     768         2       0.0         1
-     12     832         2       0.0         1
-     13     896         2       0.0         1
-     14     960         2       0.0         1
-     15    1024         2       0.0         1
-     16    1088         2       0.0         1
-     17    1152         2       0.0         1
-     18    1216         2       0.0         1
-     19    1280         2       0.0         1
-     20    1344         2       0.0         1
-     21    1408         2       0.0         1
-     22    1472         2       0.0         1
-     23    1536         2       0.0         1
-     24    1600         2       0.0         1
-     25    1664         2       0.0         1
-     26    1728         2       0.0         1
-     27    1792         2       0.0         1
-     28    1856         2       0.0         1
-     29    1920         2       0.0         1
-     30    1984         2       0.0         1
-     31    2048         2       0.0         1
-     32    2112         2       0.0         1
-     33    2176         2       0.0         1
-     34    2240         2       0.0         1
-     35    2304         2       0.0         1
-     36    2368         2       0.0         1
-     37    2432         2       0.0         1
-     38    2496         2       0.0         1
-     39    2560         2       0.0         1
-     40    2624         2       0.0         1
-     41    2688         2       0.0         1
-     42    2752         2       0.0         1
-     43    2816         2       0.0         1
-     44    2880         2       0.0         1
-     45    2944         2       0.0         1
-     46    3000         2       0.0         1
+      0      64         2     100.0         2
+      1     128         2       0.0         2
+      2     192         2       0.0         2
+      3     256         2       0.0         2
+      4     320         2       0.0         2
+      5     384         2       0.0         2
+      6     448         2       0.0         2
+      7     512         2       0.0         2
+      8     576         2       0.0         2
+      9     640         2       0.0         2
+     10     704         2       0.0         2
+     11     768         2       0.0         2
+     12     832         2       0.0         2
+     13     896         2       0.0         2
+     14     960         2       0.0         2
+     15    1024         2       0.0         2
+     16    1088         2       0.0         2
+     17    1152         2       0.0         2
+     18    1216         2       0.0         2
+     19    1280         2       0.0         2
+     20    1344         2       0.0         2
+     21    1408         2       0.0         2
+     22    1472         2       0.0         2
+     23    1536         2       0.0         2
+     24    1600         2       0.0         2
+     25    1664         2       0.0         2
+     26    1728         2       0.0         2
+     27    1792         2       0.0         2
+     28    1856         2       0.0         2
+     29    1920         2       0.0         2
+     30    1984         2       0.0         2
+     31    2048         2       0.0         2
+     32    2112         2       0.0         2
+     33    2176         2       0.0         2
+     34    2240         2       0.0         2
+     35    2304         2       0.0         2
+     36    2368         2       0.0         2
+     37    2432         2       0.0         2
+     38    2496         2       0.0         2
+     39    2560         2       0.0         2
+     40    2624         2       0.0         2
+     41    2688         2       0.0         2
+     42    2752         2       0.0         2
+     43    2816         2       0.0         2
+     44    2880         2       0.0         2
+     45    2944         2       0.0         2
+     46    3000         2       0.0         2
 
----- /home/c0pson/Documents/Studies/Inżynierka/examples/buggy_target.py::print_labels ----
-status: FAIL  executions: 1000  generations: 16  coverage: 8  duration: 0.402s
+---- buggy_target.py::print_labels ----
+status: FAIL  executions: 1000  generations: 16  coverage: 8  duration: 0.882s
 memory limit: 64 MiB
 return type:  int
+minimization: 34 executions
 findings: 1 crash, 0 timeouts, 0 invalid returns, 0 warnings
 
 [memory 1] MemoryError: memory limit exceeded
   location:   /home/c0pson/Documents/Studies/Inżynierka/examples/buggy_target.py:202
   first seen: generation 0, execution 4
-  hits:       89
-  input:
-    copies = 83
+  hits:       70
+  input (minimized):
+    copies = 68
+  original input:
+    copies = 108
 
   progress:
     gen   execs  coverage      best  findings
-      0      64         8     100.0         1
+      0      64         8     103.0         1
       1     128         8       0.0         1
       2     192         8       0.0         1
       3     256         8       0.0         1
@@ -384,17 +429,20 @@ findings: 1 crash, 0 timeouts, 0 invalid returns, 0 warnings
      14     960         8       0.0         1
      15    1000         8       0.0         1
 
----- /home/c0pson/Documents/Studies/Inżynierka/examples/buggy_target.py::normalize_coupon ----
-status: FAIL  executions: 10000  generations: 157  coverage: 7  duration: 0.600s
+---- buggy_target.py::normalize_coupon ----
+status: FAIL  executions: 10000  generations: 157  coverage: 7  duration: 1.301s
 return type:  str
+minimization: 34 executions
 findings: 1 crash, 0 timeouts, 0 invalid returns, 0 warnings
 
 [crash 1] IndexError: string index out of range
   location:   /home/c0pson/Documents/Studies/Inżynierka/examples/buggy_target.py:56
-  first seen: generation 0, execution 7
-  hits:       2034
-  input:
-    code = 'n;臡it\u0c75&\uf336씄^씽寺O9ᾄ)'
+  first seen: generation 0, execution 37
+  hits:       2155
+  input (minimized):
+    code = 'ᾒ'
+  original input:
+    code = ')\U000bc816ps�r]p?녦x\\bz𣛚Z^aJ⇙jQ f\r\u202e/\u200dd᫆]\U000576ef-R"Y>e[[\u200dꔡ|c;{g)rej&P\x0cbWI\x05\U00033a66\x1a>>\ue0bfc\x11C\U000fc05awB\ufeff"#ZB\x1b}dz[`I0rᓚTtr\x14ጃ|\x05T+鶲\x10@#.w)GG6\x0cG\x00n\x1d\x02Q8\ue05c/|s\U0007d505鷁y\x00dZ瑽_2\n@`F9\x18{E惆\x03\u200b#w^\x12aH\U000e0ad6E\u200b�o\U000f1451#1Z[X\x0cqA{3;S\x10d8ᓞwJ挄9?c(W{1_5d\x15<B\x11{诽\U000caa8fW;u\x00\ufeffSz|4ꂖ/m*\x05臊0?R뜠A氀廬/(\U000126c9}&ly\tY\n⊣Akw7𘨨Gn5𜴷\x18u"r\U000c5498V魛)+Op[\x19P[{"結C\x0e2\x7f\U00050717\x00*\x1bo>\uf87754ὥ"R▒\ufeffj첉[h䣤<㑀|�o:\x0c{\u202eL\U0005bf9aꩰ\x11.虎SX#N-\x12@\x04\x0c1|\x1a9>=]胞[@f!&aFR\U000f4668hp\U0006e004釐\x0ei{#iM54\u200dQ㛘D濬7}rT賤}胨\x0bX\r\x7fsd&H泪e\t]$]\uf38bỗA}xp\x07$b\x0cూ\U0007a8b90k.蒣!b.\u202ek]뚮[\uf260-\x19\x0cy\x12A\ude6d$r侓\U000ef449#\x03\x14?k"":\nﵝmT\U000e1678,뫿nq4\x04{e\x0fa6\U000aa27c0滲RAY✍\\\x12`n\x11`\U000f9deb\ued6b xh\n곘\U000cf7d1q\t&G[Ll|�\U00060bab\uea58==稬\x1ap\x04va\\3\uda89O燅\x7f恙#&J뱆J8𧞸뻎(D%@oO8\\#.7讂/㥓/ⵑၮ쬑s𲅌\U0007e5fc婀\U000f043az\x13@\ndk\U000e096242_"f"G>\u202e?oe䑵{j\U00082b6c\x0bf[\x0cB(g\n^B럛\U0006402e^ᐇ\n!쪤`㲪"kMxu㟾+\\\udaa9RXv\U0005bcfc2ӧ/L17Q\x14\t�X䨡\x02q&C\U000d09f9a꾉/"Xᒞ&\x16ᭁ&:2\U000bab0b\U000f94f5헝\'SE긒&-#B\tZ%\x05怱a\x0cL>擠W_|,\x7f埭),\x1d\x1cV[\x14K8JA4uB?\t\uefba;\x0bloqC,㙀\x7fM얁%dU"(e@\x12Ⰴ\x0e~#m\U00060a98\x18\U0001a00c@㿓⽝{hr\x1bz*&[n\U000c7670R/\x0c|_$5n\xa0V:f/\U0004a73074;=:M3륡N\U0005f277$\U000af047\U000f2ce8\xa0>\ue479iz\x0f+2UQ\U000476cfDo\ufeff%a립$8\x12Nq^n촐?7X\x1b;Zm㶯浙"U\U0009f6db|졍e?^J[꩞艹\x14#L6萘.\x1d=\x08ܻ{1\ue062\x134\xa0v$""╻r@処$s[\U0001a85c\x17$<싍d㿗6}S닉r.\x11(�[e0Z\x12[\x18{k6TI8v#\x11\'!HE\x17zT\t<{6\u202e~A潧M㪃\xa0\u0a78=Cᗹ[RE%\t\x0f#HU Bl%N\U000d7d9f} :页\x0c\\\'sPE|6v攔ᛁ*+`\x0eJ鋭pz!@ꗤD F$難A/H㵳R2A\n}OT4遞Q;k\U000ce558CM5\t❉c\x07\x02\x19[句b:\x01\x0c\u202e[❷|\x1e%h\x0b\U000f2a10\'Q뱋9}Su"lo)8㶯\x18i춬G\nni!30啾{ꃠ[ᜑ 7&i^D;TTI\U0009cf2b`℆Kl䘖N#Mr\x11cp\t0I+d)[K~\ufeff|F\U0010f7c0ۥK%㨻२ờ/h\x06Q\x0c==\ueeb8\U000af54ed\x7f!ࣗx\x00缱\\\x02>Z\'\'n덼냜(]푶KX\ue7c1\ufeff5!xI\x0b䫱\x1c\u202eM緙.PwS\x7f^"%叀\x17\\\x18㼷sf7W2}뚲PH-<^\'>93<\x0f|^~?✟aH%/7㘍dC\n\U00044ec20y]jỦ%汽IWn,笱\U0008ced9|UN2nﵙF(醸Exzk\')푏>\x1e\U00043b6dR顸\x05N\'ངx諨\U00061e61\t\\䕙B\x02\x1e{NTᅶ;;>Wan䋬ᣫ-殏/Vz]!2~\ufeffῩ;\x0b\t\x7f\u200b)\U001061f8\x14]ⰇC>\U000f8f63.$G⟬f\nV\x0b\\U\U000160f4RS柘4`jM6\\\x1b-u\\N&㨅`\x08\x1bLދc\\ꐕ}]匁w\U000ab8fec\\!+11{JKH\uf2c6\uf6c8\U0008b9d0,㲂\uf8e6\x03%<=% `D\\%`\x02L\x1f\'jT\uf391ꤝ>dᦕ.竘໗a둠Jw.!똮Yk\uedc9O\U000aefa2(}25x4\\3黡\t[ \x01\x1f\x06l\x0cᅚ0r\uf554~MzT@#&ᅬfQ$悚RJ}뒱j6V췯S\rF\U000eb7b4E&~)\x16\x12`S\x0bN<\x7fᲹ﵇h4佁]N/g\r@\x1da椆\U000c5051\nH#F\x15*漘\U00044f9eD\x03#\U00034e35i4W桭Z/1>38黯]\U000d82c0I/Vt8\x07R\x0b$陥�K+{\r\U00096416jF\x15OTp`v`\U000ac9d4hI-\u202e\xa0Fy\xa0:1doxo钴\\索⼺+uP\x05\x0bⶱ\x03D\U000ce50d\x08\\A=`%j94$c\x18\x08\U000b2ef3w麜3M⑰즩\x1cha\ue5dc\x01\x00[莔m\n\U000f499a\x04v5u\'V?aZM=/@&q}\x1c랓]ಮ\ued00]ɂ9_w\uf533<\udf11z\x0bS}\x0b!\U000351f9[<o>\nE\U000eeab8:$!V=9\x00<\x1f9\ueb08X\x1b튰厵6l\x1a^E}\x18ᾒ!+\U0008bb27"\x0e8[ᜍW⍉᧕\\;Z\x05\x0e|\u200bGNL\'\U0003f742&*\x14k{_\uea5e\x1b\U000b654dᰩ}]R麋\x0f.e\x14o\U000a3dc6\x15ꑃFEx\'h\x0b<5 컉\x14Q㊤F\x1a6$㗚z\U000a8ec7\x0e|𓬪R㊊.M}\x1eQG鲊GQS2`r$苷},x\ue897\U0006165ek,#V"m\\\U000439c8T\x13{\u202eW\x1e\'/\x1f⿼謧a\x1e\x02ʘP\x0e\x04.\\>o蛩B;a\ud9d3M9vZ[\x0b]X-5kl\';{t;\x02w\'\x0e6\x0fi搦NRI\U000664c3g\x02\uf0d9\ue33e-4I#,\U00054c2c\x1aL\t+~xsQO\U0010a41fI忼K`_6אּ"bPJ\x19敀<GeS\U000cdfc2@-~~劣Lat溳<T걘/\x16%$3\u2fe9;6^P%ô?fTv煹\U0006e4df1yQt85b#ad\x14X\x18Msgl\x0e.*鉖{k%\x0bᢨ"b劏&ۑ\U0007ed0aRZ\U000a30df@S6-afu〥;sLb屚\rQ_-#r\x1cMD\U000d942eL_zx(U`u\U000794af|r:Ⴋ\x07\x10C2\x11hZ?(;I\x0b曰짎\'V-9]l\ufeffFq캹邹CK棽@6s\u200b\uecfa\nS)|O\uf3ff?d\x01\x1cYmҁ\x08\x02픜K㼍\x02WU\x07帑d\'碶/tp\x1d?[$3V7Wt11C~&촳\x13\u200d+pb*\r8o\u202e\x19Ű\';\u200d\'^ⱸo%Ng6&U\t浱qB%\t\uf7ae\U001026c0\U0008d65c|䫋\ua639v꾠_$\ue9b4/j+\U0009b614lU+\x0cQu{IE豘GcERtO<^gH\r\U0009580e臛bf檋6\udb6b]0\xa0P3\tr%\udb44梬\U00055f5cas蕫X\udb01#>\uf6b5wg\x06rE6뽏\x02M1䨓\x190jjR\ufeff3&LM42\x14㰓\\J\U0006b437\xa0⌻\nQ_R\x0b\x07W,#6퇻fh"N②ZS\tHN棾\U000c18ff*$Xi\x0b쥅mDL%舾DZT\u0fe5쇍Ih텻닃쬛z`c\U000c3c40 y/\x0c]UA%"XwP\'=%햏f\u200d3:B\x1aY=I\t\'2Qm\U0007f767H\U000eecbcX\x0fP]}WMS\x18\t\u200dN豯沠\\Nc\x06\x01쨰ᇧCq 6B}T퉋\x7f𳋰m_\x1bl`>輘壷dHUCzfꎒD|^Ndm9m(\x19;ꥂ>睋}]{b=\x0b\x1bS\x15\U001066702\x1d\x05h#n/Z+6$V\x07\x15e`dY|w型l\U000e458bL\x1bK*]\x0cM\U000fe9e7~Ⱏ\x0e覹}L[\x151䗺\x02\U0008f6b9\u0600\x04瀟q\U0010b288\ue71a뤞Sy\U0001c263&(v$5/\ue0b0\U00093c7b졹mw$l\x0c;;/2C$\x1eaC\x15VQzkz䠬Sn\x10a /xi핝柍-თsᝦ\U0006936aLY\r{f]2\U000eae69&q<Ahm镭@\x05\U000b2599wH貽89hBj侥gH#Q萣ZKrd^2\x01\x0f\xa0\r\ue1a4�?A3)\tn\\||阿肣a2\x12_B\x16톗<O〚<H#d屒#b}\u0e79ta1\x00\x17/j+ud\U000fa1b8x/j0耮瞧%恵}IU\U000b8134b\x10vᲑ\\柙EWNჯ䱒䎇Kྱ없t\x04t?�\U0006e18f\x1b躇{(𩡊o|;\udc2b/\x17m}kk\x10s\U000a82e1Wa\u202es27䏮!✬3\U000af101띏몳+vV\U0001fd00pR\U0010e6c0\ue6e8#㐠+|8\x1e<3 j\x07A@!U}}W6%+1sN\x12\U000a32b4-\U0007eaf0ឞM0䍟빝{A:a+X\n\x113\x19Q$X-੨\ue9cf\'/g=⦠P\'쉠)顑"\r\U000ba0c3\'뽘?<yMDNf\x03\U0010ef07\n␄\uea9a褖hb\x0c{\xa0\U000bbcbfT\U000cbd43\x0f;b\x06見𨬐h\x03\x1bG庭赸M?\x05k`rj똊\x1e\u20f31瘙~ᡢ?L?v\uf0c7騑\x7f-\U000f11c7k\uee0e\nyቱzH@fw\x06Q$9m\x13<A/x&\\\r#M\\H5\'#40pZ\U00084a072&|X{<J^<"\x01)U?㔃;zns\'=Z\x04\uf23a\x053_\t쌬K\ufaef8`\x100a獮\U000b83a6惁\U0009f00fHT\x07뭸ㅋJjEF"S:X\r$wDG\U0006b1ea튬(3/\ue8b3o}\xa0\x1a$[$\U000e2b5e]\U00073398}Aഷe+G\x08LB$j16\x13\x0cJ.\ue001=[\x1c|;/0S.̺}/<\x02Z𭏒iHBH\U000d568axc"\x1d\x1b\'dVV鈛$_3D\x0e#\x0c\x00\'\\d\x7f\U000f33d6L\U00069d36ho;Y|Y밿6\x01*\\|\x1f/㬻큨tq*=\x18棦US\x06\x0b]6鱵\U000497943"i\x04d\x14A+\U0009b007#dw9\'(\'.\U0001d3a5\r\U0005d309eH鈙\U0004b054x8&\uda86s97\x0b䬲D hVH⻮\x02\\:*ss\U000b3517V\x0cR;C&\x0cA/lT\U000413606\U000e5101\x1ey傝\x06❀\U000fefda\x0c|\ufeff/k~6!(j$d#\U000352c1\U000344f0K\x7f1iM�#\U000c6b66mb1e\x18[(k`,\u200d덕#M(洀\t⧌\ude08\x0e\ueffbC\x1d`bHE\x072P$x~팡聡Wd쵪𭝓\U0006f579v\x0c墄x{\x19L\U000681c1NYp\U000d36d6\udebc\x1a众\x0bPzN\x0bHV럋誜円얁I]\rP\x1f\U0009e64eatuET0\ufeff&n;\x17䗞l\x00vN2䑟滓nS*p#}\x06绩?\nd\U0004f9af\r"\x07\U000c727b騳]]ꂴ18X?xHY\x1bLvi#9;{949Y3r"/f.\\.X\x0f\U0008aca7䱎<Xh\xa0z*zXS-홊uz%AS\x12x\U0001dcc5\x16#kPK|_\U000bb422\ueb33\x03(\x11E+V\x0c>鬛:C\t 遾{}pj?"nA꧶dA蜕\U000d9942?e俎\u202eF$<_D\x15Z\u200daFⱳ\tu}y彥Q61hqU!(\nNk\U00073508S\uebef\uda9a$}-\x178<Gc\tm鬊d\x1c`B\U000bf2cc篠Cd9I\\Pg\'<H>Nzqm\x02狓e6W;�鵻孠嬶My\ueebb\x15c]\ufeff⧯>V\U000bff3bGf\U0010e7be5u感\uddf7,Xt声<\U000f2e9f%05AX\ufeff|{9\u200bQa䒝\t_O䎤\U000d2d8b核<Z"f\U000b75cf[}C}ꄰ{\x10T-퍮A�2욨젵쉱@)R\U00097d4b@!y7pMu^q\U000ec13da왾]8(㲌E^\ufeffrO\t\udfb1 o/㪍""{\n頼mEKv),\uedde?\u200d{5\U000e1407}/\u200d죪^h"ꏽ<M\x03p$\x1f\\\x11[q_wn1sṽAᫍh<2M뽓d猐jr\x1e\x1fF猂&r4NWa\'?N\x10D<툿�\U0005470b,\x10LP_4<M\U00078ce5A\x7fm\r]}|%\x7f[蚹ꢨ\U000bc21abk\ud8ef윔:\x0en넺*9H\\H^,$DyU\U000a1858\x10-\x1050\\\x01\x00zu;\x0c\x08\u200d\t\u202e㳤ﯓ]\U0006324e᱐\U000a8e93\x10Ⰱ)퉰R\U0004c3a2\U000a8cff*Ue;ꕿ"$-\x1a1.V,涡\x1a\U001023beSy&"$R=튉]noJn>_\U00092fa2ҭ70\x11"r\x17x[e~z\nxᠫ\x11\x1bpH~$\U000714d5NrM險[\ue0e63鴡끌\x00☘<%Nc+HL}Gs\ue881t傣嘰Ki经&\x7fD.㎙\x01云X7+YO\x13톸 &k\U000c6764DFVyzc(\U00016fde\x0b\x07\to\x11`\U000c8291vgW>k\U00014b879劂s@WEh\x088J\\\x1b\U000c63717\U00073daa\U00061990谫끢\x10휶d~(\n<y^羘.ꫮ\x1b"!7I%u\x0c5OT\x07\x1b\U000654c9\u200d\\7OJ\ue706/DꙛƼ\x1b`7Rj몌\x1cu\x0bdwB;`W钓an5쳐sAP\\\U000d7538r[>𱱆\x06\x04\x127m\x18GXL|B쀽⪆ろ^1l$vJ𦓭vksNI\u202e7ㄵ{\U000c5560d\U000bab28l\x1b/\U000915ab\uf7a1LSs D2&\x0fS%딌2JCwYFꪤh\x075 $k%5핍h}]RV2\x1a0\x00\x0e\tc�VD<뺃\x1ay\x021?︊S쇞tl/]10^b\x0cᦍMkB"穝}f; *\x1e៍l;j宾<?i\x00Ђ\ue2d8&2zHpMq\U000cc4e5\U00089d59}MTJ[H\uf7e7\x05>[K \u200b\x1ef\ud8aa-苅v4h"\ude09G)\t\x1eiGHFv\x0cJ\x11}\x14䔙?\U000b2063閤"\U000bd0975\x0b1o\x1e⮌+娒D}\x11D螟\r|pNaa Mq|\n9\u200dp挚9\U000cc47e\\-\x0c\x0e\x02oᅒ-\U000934af.\U000c4c6b`0Y\\<䵍~\ue892Et嵹\u200bmwc਼\u202e䂸䧐\'[[⹄S9e4&Vv飧\ue355oGᡧ @#Z*>\'NIC\x1b�\t&\u202ef\x0fs\U000cc9ce\ue566K\U000bcd62\x03R(\U000afeff(+0졖5<6QRP\ue485\n\U000add67�虣{\'\nZ`f䌛\'rig\\[{n\t[ꏌ7A\x13"\x0c1\u200d紣\x1d\ud814\U000b757c\'vl:\x05f\\\x04掶5\rb7\x07%瀀wE"%V\uec9c\rm$𫳶:*z\x16m5\x1c4|訡D\U000947d8叴[\x08\U0005a1cc|ùri\U00106c47\x0cn\x11U-7Xq~V\x1d \U000530c4࠭|`a\x00\x17DQ>T\n?鬡[;\rUo#\x0b"{}傏J𥀛\x17Kq4`Z\U0004c9be懂.*E⫳덜;o|\U0006d8fbo\U00106eaeᯆ`\x0fM\x13䉝>| \x17\U000159c8G碂\x0b]K^.|\U000ee600\r\x02\'Q6K$屿`x㜻,GIj4=Ksn\u200d*Xh]S\n=$\x0e\x161E8\\!=f=\\\xa0岞9#v \x03"wv䘚\x0b駩}Q\u200d\U00051aea!+y\x0cRd\U000ad2e2渚왴C\x0b⎯&䗘隽jl\'m\x11T呄"\U00038d4d<-3-\U00044711h孂$fK\ue464\t8ᇓ]2\U000c8bd2U|/ j[aU\x17澲_c\U000e635c\'\x16DzzLkg\U00044ea23[龍\u200dW0EyKy>ꎬ[伂}吳3A\x17&\'Q\U0003c019'
 
   progress:
     gen   execs  coverage      best  findings
@@ -556,23 +604,23 @@ findings: 1 crash, 0 timeouts, 0 invalid returns, 0 warnings
     155    9984         7       0.0         1
     156   10000         7       0.0         1
 
----- /home/c0pson/Documents/Studies/Inżynierka/examples/buggy_target.py::days_until_restocked ----
-status: FAIL  executions: 300  generations: 5  coverage: 11  duration: 1.332s
+---- buggy_target.py::days_until_restocked ----
+status: FAIL  executions: 300  generations: 5  coverage: 11  duration: 1.552s
 time limit:   0.05s
 return type:  int
 findings: 0 crashes, 1 timeout, 0 invalid returns, 0 warnings
 
 [timeout 1] Timeout: execution exceeded the time limit of 0.05 s
   location:   /home/c0pson/Documents/Studies/Inżynierka/examples/buggy_target.py:227
-  first seen: generation 0, execution 6
-  hits:       26
+  first seen: generation 0, execution 2
+  hits:       30
   input:
-    stock = -66
-    delivery = 0
+    stock = -4517070209644720645
+    delivery = 111462080236
 
   progress:
     gen   execs  coverage      best  findings
-      0      64        11     100.0         1
+      0      64        11     106.0         1
       1     128        11       0.0         1
       2     192        11       0.0         1
       3     256        11       0.0         1
@@ -581,7 +629,7 @@ findings: 0 crashes, 1 timeout, 0 invalid returns, 0 warnings
 ==== Summary ====
 targets:    12
 executions: 23300
-crashes:    10
+crashes:    11
 timeouts:   1
 returns:    1
 warnings:   2
