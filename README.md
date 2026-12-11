@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="https://raw.githubusercontent.com/c0pson/BatFuzz/main/assets/batfuzz_logo_400.png" alt="BatFuzz logo" width="200">
+</p>
+
 # BatFuzz
 
 **Python fuzzing library with genetic, type-hint based input generation.**
@@ -78,9 +82,20 @@ BatFuzz takes a different approach:
 
 ## Installation
 
+BatFuzz is published on [PyPI](https://pypi.org/project/batfuzz/):
+
 ```console
 pip install batfuzz
 ```
+
+Check which version is installed:
+
+```console
+$ batfuzz --version
+batfuzz 0.1.1
+```
+
+To upgrade to the latest release, run `pip install --upgrade batfuzz`.
 
 For development, install from a clone of the repository:
 
@@ -134,6 +149,7 @@ python -m batfuzz path/to/project  # the same without the console script
 | `-s`, `--seed`       | Random seed for a reproducible run.                       |
 | `-l`, `--log`        | Path of the log file (default: `batfuzz.log`).            |
 | `--no-log`           | Do not write a log file.                                  |
+| `-V`, `--version`    | Print the installed BatFuzz version and exit.             |
 
 The exit code is `0` when no problem was found and `1` when a crash, timeout
 or invalid return was found or a target could not be fuzzed, so BatFuzz can be used in CI pipelines.
@@ -341,7 +357,18 @@ BatFuzz is developed as the final project of the engineering thesis
 | 21.11.2026 | Implemented population with crossover and fitness functions                             |
 | 03.12.2026 | Tests and CI                                                                            |
 | 09.12.2026 | Added input minimization with custom type support                                       |
+| 11.12.2026 | Published version 0.1.1 on PyPI, added the `--version` option                           |
 
 ## License
 
 BatFuzz is released under the [MIT License](https://github.com/c0pson/BatFuzz/blob/main/LICENSE).
+
+## Demo
+
+Click the image to watch BatFuzz find crashes, a memory error and a timeout in an example project:
+
+<p align="center">
+  <a href="VIDEO_URL">
+    <img src="https://raw.githubusercontent.com/c0pson/BatFuzz/main/assets/demo_thumbnail.png" alt="BatFuzz demo: terminal report with crashes, a memory error and a timeout" width="700">
+  </a>
+</p>
