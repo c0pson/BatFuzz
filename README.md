@@ -368,7 +368,7 @@ BatFuzz is released under the [MIT License](https://github.com/c0pson/BatFuzz/bl
 Click the image to watch BatFuzz find crashes, a memory error and a timeout in an example project:
 
 <p align="center">
-  <a href="VIDEO_URL">
+  <a href="https://github.com/c0pson/BatFuzz/blob/main/assets/demo.mp4">
     <img src="https://raw.githubusercontent.com/c0pson/BatFuzz/main/assets/demo_thumbnail.png" alt="BatFuzz demo: terminal report with crashes, a memory error and a timeout" width="700">
   </a>
 </p>
