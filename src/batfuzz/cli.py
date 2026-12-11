@@ -13,6 +13,7 @@ from pathlib import Path
 import argparse
 
 from batfuzz.runner import run_all
+from batfuzz import __version__
 
 
 def main() -> int:
@@ -25,6 +26,12 @@ def main() -> int:
     parser = argparse.ArgumentParser(
         prog="batfuzz",
         description="Fuzz Python functions decorated with @fuzz using genetic input generation.",
+    )
+    parser.add_argument(
+        "-V", "--version",
+        action="version",
+        version=f"%(prog)s {__version__}",
+        help="show the installed version and exit",
     )
     parser.add_argument(
         "paths",

@@ -4,6 +4,7 @@ The command is run in a separate interpreter, exactly as a user or a CI
 pipeline runs it, on the target files in ``tests/fixtures``.
 """
 
+from importlib.metadata import version
 from dataclasses import dataclass
 from pathlib import Path
 import subprocess
@@ -208,3 +209,17 @@ def test_sys_exit_is_reported_as_crash(tmp_path: Path) -> None:
     assert "] SystemExit: 1\n" in result.log
     assert "ValueError: too big" in result.log
     assert "executions: 300" in result.log
+
+
+@pytest.mark.parametrize("flag", ["--version", "-V"])
+def test_version_option(tmp_path: Path, flag: str) -> None:
+    """``--version`` prints the installed version and exits without fuzzing.
+
+    Args:
+        tmp_path: Working directory of the run.
+        flag: The long or the short form of the option.
+    """
+    done = subprocess.run([sys.executable, "-m", "batfuzz", flag], cwd=tmp_path, capture_output=True, text=True, timeout=60, check=False)
+    assert done.returncode == 0
+    assert done.stdout.strip() == f"batfuzz {version('batfuzz')}"
+    assert not (tmp_path / "batfuzz.log").exists()
