@@ -28,7 +28,7 @@ Hypothesis is not a fuzzer, but it is worth mentioning, as it is the best-known 
 
 \section{Positioning of the thesis}
 
-All mentioned fuzzers create new inputs using technique that purely relies on flipping bits. Frelatage uses genetic algorithm, but only to choose which inputs are kept; the inputs themselves are still mutated bit by bit. For the results to be usable and understandable for a human, output of the fuzzer has to be manually converted from raw bytes to Python objects. Giving the fuzzer native support for type-hint-based input generation will create structured and easy-to-use output, without any need for manual work or automated conversions that are prone to errors.
+All mentioned fuzzers create new inputs using technique that purely relies on flipping bits. Frelatage uses genetic algorithm, but only to choose which inputs are kept. Inputs are still mutated bit by bit. For the results to be usable and understandable for a human, output of the fuzzer has to be manually converted from raw bytes to Python objects. Giving the fuzzer native support for type-hint-based input generation will create structured and easy-to-use output, without any need for manual work or automated conversions that are prone to errors.
 
 Unlike Atheris, BatFuzz will observe program behavior during the execution of the python code. This gives an advantage over the ahead-of-time processed bytecode, by allowing user to provide additional rules for the fuzzer, such as: 
 
